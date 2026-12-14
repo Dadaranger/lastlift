@@ -63,7 +63,10 @@ void ALiftPlayer::EmitReport()
         Mark->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
         Mark->SetActorHiddenInGame(false);
         Mark->SetActorLocationAndRotation(Hit.ImpactPoint+Hit.ImpactNormal*.18,FRotationMatrix::MakeFromZ(Hit.ImpactNormal).Rotator());
-        if (Hit.GetActor()==CaseActor || Hit.GetActor()==Kit || (Hit.GetActor() && Hit.GetActor()->GetAttachParentActor()==Kit))
+        if (Hit.GetActor() && (Hit.GetActor()==CaseActor || Hit.GetActor()->IsAttachedTo(CaseActor)
+            || Hit.GetActor()==Kit || Hit.GetActor()->IsAttachedTo(Kit)
+            || Hit.GetActor()==DoorLeft || Hit.GetActor()==DoorRight
+            || Hit.GetActor()->IsAttachedTo(DoorLeft) || Hit.GetActor()->IsAttachedTo(DoorRight)))
             Mark->AttachToActor(Hit.GetActor(),FAttachmentTransformRules::KeepWorldTransform);
     }
     Record(TEXT("shot"));

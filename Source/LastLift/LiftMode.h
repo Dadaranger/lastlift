@@ -70,10 +70,12 @@ private:
     FVector2D Drift = FVector2D::ZeroVector;
     double Gait = 0, LastStep = 0;
     void Soundscape();
-    bool LastGrasp = false;
-    double LastCurl = -1;
+    void CreateHands();
     void PoseGlove(double Curl);
-    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Skin;
+    TArray<FTransform> Relaxed, Closed, IndexClosed;
+    FTransform PalmFrame;
+    UPROPERTY() TObjectPtr<class UPoseableMeshComponent> HandMesh;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Cloth;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Sidearm;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Kit;
     UPROPERTY() TObjectPtr<class APointLight> Emergency;
@@ -86,6 +88,12 @@ private:
     double CueTime = -10;
     UPROPERTY() TObjectPtr<class ACameraActor> View;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> CaseActor;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Lid;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Handle;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> DoorLeft;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> DoorRight;
+    UPROPERTY() TObjectPtr<class APointLight> Cabin;
+    void AnimateDepot(double Now,bool Holding);
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Glove;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Sleeve;
     UPROPERTY() TObjectPtr<class APointLight> Lamp;
