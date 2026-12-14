@@ -42,6 +42,25 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
     // Three trials of each condition. Alternate A/B for the final six.
     const int Group = SmokeCycle < 9 ? SmokeCycle/3 : 3+(SmokeCycle-9)%2;
     Run.Setup = {Group == 1 || Group >= 3, Group >= 2, Group == 4};
+    const bool Capture = FParse::Param(FCommandLine::Get(),TEXT("LastLiftCapture"));
+    if (SmokeCycle == 0 && Capture)
+    {
+        if (Eye.X > 40 && CaptureStage == 0)
+        {
+            FScreenshotRequest::RequestScreenshot(TEXT("Dispatch"),true,true,false);
+            ++CaptureStage;
+        }
+        if (Eye.X >= 640 && CaptureStage == 1)
+        {
+            FScreenshotRequest::RequestScreenshot(TEXT("Pickup"),true,true,false);
+            ++CaptureStage;
+        }
+        if (Eye.X < 140 && CaptureStage == 2)
+        {
+            FScreenshotRequest::RequestScreenshot(TEXT("Return"),true,true,false);
+            ++CaptureStage;
+        }
+    }
     if (Run.State == Phase::Miss)
     {
         if (!CaseActor->GetActorLocation().Equals(LastLift::Layout::BoxHome,.01))
@@ -52,7 +71,14 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
     }
     if (Run.State == Phase::Carry && SmokeCycle == Deliveries)
         Run.Start = GetWorld()->GetTimeSeconds()-LastLift::Round::Limit;
-    Look = FRotator(-22,0,0);
+    Look = FRotator(Eye.X > 570 ? -25 : -6,0,0);
+    if (Run.State == Phase::Carry && Eye.X < 330)
+    {
+        Look = FRotator(-8,180,0);
+        Ahead = 1;
+        Press = false;
+        return;
+    }
     Press = Eye.X >= 675 && Run.State == Phase::Ready;
     Ahead = Run.State == Phase::Carry ? -1.f : Eye.X < 675 ? 1.f : 0.f;
 }

@@ -11,30 +11,84 @@ void ALiftHUD::DrawHUD()
     if (!Player || !Canvas) return;
     const auto& Run = Player->Run;
     const float W = Canvas->SizeX, H = Canvas->SizeY;
-    const float Scale = FMath::Clamp(H/660.f,1.f,2.f);
-    const FLinearColor Mint(.33f,1,.70f);
-    DrawRect({.015f,.025f,.04f,.86f},20,20,335*Scale,50*Scale);
-    DrawText(FString::Printf(TEXT("LAST LIFT    /    %02d s    /    STORED  %02d"),
-        FMath::CeilToInt32(Run.Remaining(GetWorld()->GetTimeSeconds())), Run.Bank),
-        Mint,32,20+14*Scale,nullptr,Scale);
-    FString Hint = TEXT("Find the orange case");
-    if (Player->InReach) Hint = TEXT("[E]  Take case");
-    if (Run.Busy()) Hint = TEXT("");
-    if (Run.State == Phase::Carry) Hint = TEXT("Return to the green lift");
-    if (Run.State == Phase::Won) Hint = TEXT("DELIVERED    /    [R] Restart");
-    if (Run.State == Phase::Lost) Hint = TEXT("TIME UP    /    [R] Restart");
-    DrawRect(FLinearColor::White,W/2-1,H/2-1,3,3);
-    float TW, TH;
-    GetTextSize(Hint,TW,TH,nullptr,Scale);
-    if (!Hint.IsEmpty())
+    const float S = FMath::Clamp(FMath::Min(H/720.f,W/1200.f),.74f,2.6f);
+    const float Width = W/S, Height=H/S;
+    const double Now = GetWorld()->GetTimeSeconds();
+    const int32 Left = FMath::CeilToInt32(Run.Remaining(Now));
+    const FLinearColor Base(.006f,.012f,.014f,.83f), White(.94f,.94f,.88f);
+    const FLinearColor Orange(1,.48f,.08f), Muted(.52f,.63f,.62f), Green(.29f,.98f,.65f);
+    const bool Returning = Run.State == Phase::Carry || Run.State == Phase::Won;
+    const FLinearColor Accent = Returning ? Green : Orange;
+    auto Panel=[&](float X,float Y,float A,float B,FLinearColor C) {
+        DrawRect(C,X*S,Y*S,A*S,B*S);
+    };
+    auto Label=[&](const FString& Text,float X,float Y,float Size,FLinearColor C,bool Center=false) {
+        float TW=0,TH=0;
+        GetTextSize(Text,TW,TH,nullptr,S*Size);
+        const float PX=X*S-(Center ? TW/2 : 0);
+        DrawText(Text,FLinearColor(0,0,0,.65f),PX+1,Y*S+1,nullptr,S*Size);
+        DrawText(Text,C,PX,Y*S,nullptr,S*Size);
+    };
+    if (Player->IntroProgress < 1.f)
     {
-        DrawRect({0,0,0,.72f},(W-TW)/2-16,H*.81f-10,TW+32,TH+20);
-        DrawText(Hint,FLinearColor::White,(W-TW)/2,H*.81f,nullptr,Scale);
+        const float P = Player->IntroProgress;
+        const float Mid = Height*.5f;
+        Panel(0,0,Width,Height,{.004f,.009f,.013f,.998f});
+        for (int I=0; I<16; ++I)
+            Panel(Width-126,Mid-136+I*17,I%5==0 ? 72 : 24,2,{.11f,.15f,.14f});
+        Panel(72,Mid-124,6,181,Orange);
+        Label(TEXT("B    /    07       +       LOGISTICS   DIVISION"),104,Mid-125,1.16f,Orange);
+        Label(TEXT("LAST LIFT"),99,Mid-93,5.2f,White);
+        Label(TEXT("末班货梯     /     07 号档案室"),104,Mid+17,1.65f,White);
+        Label(TEXT("取回档案箱，沿标线返回 01 号货梯。"),104,Mid+101,1.25f,Muted);
+        Label(TEXT("W A S D   移动       E   拿取       R   重开"),104,Mid+144,1.13f,White);
+        Panel(72,Height-64,Width-144,3,{.08f,.12f,.12f});
+        Panel(72,Height-64,(Width-144)*P,3,Orange);
+        return;
+    }
+    if (Run.Ended())
+    {
+        Panel(0,0,Width,Height,{.003f,.008f,.01f,.68f});
+        const float Mid=Height*.5f;
+        Label(TEXT("L A S T   L I F T     /     0 7"),Width/2,Mid-111,1.03f,Accent,true);
+        Panel(Width/2-24,Mid-79,48,3,Accent);
+        Label(Returning ? TEXT("档案已入库") : TEXT("错过末班货梯"),Width/2,Mid-54,2.65f,White,true);
+        Label(FString::Printf(TEXT("本次累计入库   %02d"),Run.Bank),Width/2,Mid+14,1.32f,Muted,true);
+        Label(TEXT("[ R ]   再来一局          [ ESC ]   退出"),Width/2,Mid+88,1.15f,White,true);
+        return;
+    }
+    const auto Timer = Left <= 10 ? FLinearColor(1,.18f,.06f) : White;
+    Panel(32,30,234,71,Base);
+    Panel(32,30,4,71,Accent);
+    Label(Returning ? TEXT("02    /    EXTRACTION") : TEXT("01    /    DISPATCH"),51,40,.985f,Accent);
+    Label(Returning ? TEXT("返回 01 号货梯") : TEXT("取回橙色档案箱"),50,63,1.38f,White);
+    Panel(Width-188,30,156,71,Base);
+    Label(FString::Printf(TEXT("%02d:%02d"),Left/60,Left%60),Width-171,39,1.97f,Timer);
+    Label(TEXT("LIFT"),Width-91,43,.95f,Muted);
+    Label(FString::Printf(TEXT("/ %02d"),Run.Bank),Width-91,61,.94f,White);
+    Panel(Width-172,86,124,3,{.12f,.14f,.13f});
+    Panel(Width-172,86,124*Run.Remaining(Now)/LastLift::Round::Limit,3,Left<=10 ? Timer : Accent);
+    const float X=Width*.5f,Y=Height*.5f;
+    if (Run.State == Phase::Ready && Player->InReach)
+    {
+        Panel(X-89,Y+64,178,43,Base);
+        Panel(X-82,Y+71,29,29,Orange);
+        DrawText(TEXT("E"),FLinearColor::Black,(X-73)*S,(Y+74)*S,nullptr,1.3f*S);
+        Label(TEXT("拿起档案箱"),X-41,Y+74,1.23f,White);
+    }
+    if (!Run.Busy())
+    {
+        Panel(X-2,Y-2,4,4,Base);
+        Panel(X-1,Y-1,2,2,White);
+    }
+    if (Player->DebugPanel || Now < Player->ShowSensitivityUntil)
+    {
+        Panel(32,117,405,Player->DebugPanel ? 67 : 36,Base);
+        Label(FString::Printf(TEXT("X  %d%%   [ ]          Y  %d%%   Shift+[ ]"),Player->MouseX.Percent,Player->MouseY.Percent),46,125,1.04f,White);
     }
     if (Player->DebugPanel)
-        DrawText(FString::Printf(TEXT("F2 %s   F3 %s   F4 %s   F1 hide"),
-            Run.Setup.Rookie ? TEXT("Rookie") : TEXT("Expert"),
-            Run.Setup.Scared ? TEXT("Startled") : TEXT("Calm"),
-            Run.Setup.VariantB ? TEXT("B") : TEXT("A")),FLinearColor::Yellow,32,
-            30+55*Scale,nullptr,Scale);
+        Label(FString::Printf(TEXT("F2  %s      F3  %s      F4  %s      F1  隐藏"),
+            Run.Setup.Rookie ? TEXT("新手") : TEXT("熟手"),
+            Run.Setup.Scared ? TEXT("受惊") : TEXT("平静"),
+            Run.Setup.VariantB ? TEXT("B") : TEXT("A")),46,154,1.04f,Orange);
 }

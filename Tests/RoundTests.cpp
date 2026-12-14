@@ -1,10 +1,27 @@
 #include "../Source/LastLift/Round.h"
+#include "../Source/LastLift/MouseLook.h"
 #include <cassert>
 #include <initializer_list>
 using namespace LastLift;
 
 int main()
 {
+    MouseLook mouse;
+    assert(mouse.Delta(4500) == 180.0 && mouse.Delta(-4500) == -180.0);
+    for (int fps : {30,60,120})
+    {
+        double yaw = 0;
+        for (int i=0; i<fps; ++i) yaw += mouse.Delta(6000/fps);
+        assert(yaw == 240.0);
+    }
+    MouseLook vertical = mouse;
+    assert(vertical.Delta(-500) == -20.0);
+    vertical.Set(150);
+    assert(vertical.Delta(500) == 30.0 && mouse.Delta(500) == 20.0);
+    mouse.Set(-50);
+    assert(mouse.Delta(1000) == 8.0);
+    mouse.Set(900);
+    assert(mouse.Delta(1000) == 120.0);
     Round r;
     r.Step(0,false,false,true);
     assert(r.Bank == 0);
