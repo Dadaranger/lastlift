@@ -32,6 +32,9 @@ struct FWorkshop
     UStaticMesh* Pipe = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     UMaterialInterface* Weather = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Patina.M_Patina"));
+    UMaterialInterface* CastWall = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Concrete/M_Cast.M_Cast"));
+    UMaterialInterface* Slab = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Concrete/M_Slab.M_Slab"));
+    TMap<FColor,UMaterialInstanceDynamic*> WallFinishes, FloorFinishes;
     bool Fixed = true;
     TMap<FColor,UMaterialInstanceDynamic*> Materials;
     AStaticMeshActor* Parent = nullptr;
@@ -87,6 +90,58 @@ struct FWorkshop
         return Actor;
     }
 
+    // World-projected scan materials keep the same texel density on every panel.
+    void Concrete(FVector P,FVector S,Color Tone,bool Floor=false)
+    {
+        auto* Surface = Floor ? Slab : CastWall;
+        auto* Mesh = Part(P,S,Paint)->GetStaticMeshComponent();
+        if (!ensure(Surface)) return;
+        auto*& Finish = (Floor ? FloorFinishes : WallFinishes).FindOrAdd(Tone.ToFColorSRGB());
+        if (!Finish)
+        {
+            Finish = UMaterialInstanceDynamic::Create(Surface,World);
+            Finish->SetVectorParameterValue(TEXT("Color"),Tone);
+        }
+        Mesh->SetMaterial(0,Finish);
+    }
+
+    void Utilities()
+    {
+        for (int Strand=0; Strand<3; ++Strand)
+        {
+            auto Point=[Strand](double T)
+            {
+                return FVector(109.+220*T,-119.+Strand*5+7*FMath::Sin(T*PI),
+                    263-4*T*(1-T)*(43+Strand*13));
+            };
+            for (int I=0; I<14; ++I)
+            {
+                const FVector A=Point(I/14.),B=Point((I+1)/14.);
+                Part((A+B)*.5,{2.3,2.3,(A-B).Size()+.35},Rubber,
+                    FRotationMatrix::MakeFromZ(B-A).Rotator(),Pipe);
+            }
+        }
+        for (double X : {-128.,285.,525.})
+        {
+            Part({X,0,.19},{19,139,.32},Ink);
+            for (int I=-16; I<=16; ++I)
+                Part({X,I*4.,.44},{17,1.64,.25},Steel);
+            for (double Y : {-68.,68.})
+                Part({X,Y,.45},{19,2,.34},Rust);
+        }
+        // Conduit and distribution boxes framing the archive entrance.
+        for (double Y : {-129.,129.})
+        {
+            Part({320,Y,170},{13,18,40},Steel);
+            Part({313,Y,170},{1,16,36},Ink);
+            Part({312,Y,180},{1,11,6},Paper);
+            for (int I=0; I<4; ++I)
+                Part({312,Y,158.+3*I},{1,10,.9},Edge);
+            for (double Offset : {-4.,4.})
+                Part({320,Y+Offset,221},{2.7,2.7,65},Edge,FRotator::ZeroRotator,Pipe);
+        }
+    }
+
     void Corridor()
     {
         Part({250,0,-6},{1400,620,10},Rubber);
@@ -98,15 +153,15 @@ struct FWorkshop
             for (int Col=-3; Col<3; ++Col)
             {
                 if (Row<8 && (Col < -2 || Col > 1)) continue;
-                Part({-400.+Row*100,50.+Col*100,-.5},{99.3,99.3,1},Steel*Random.FRandRange(.65f,1.f));
+                Concrete({-400.+Row*100,50.+Col*100,-.5},{99.5,99.5,1},Color(.59f,.66f,.71f)*Random.FRandRange(.87f,1.f),true);
             }
         for (double Side : {-1.,1.})
         {
             auto Wall = [&](double A,double B)
             {
                 const double Mid=(A+B)*.5, Len=B-A;
-                Part({Mid,Side*155,150},{Len,10,300},Paint);
-                Part({Mid,Side*149,54},{Len,2,108},Teal);
+                Concrete({Mid,Side*155,150},{Len,10,300},{.93f,.99f,.96f});
+                Concrete({Mid,Side*149,54},{Len,2,108},{.24f,.37f,.37f});
                 Part({Mid,Side*148,116},{Len,1,4},Safety);
                 Part({Mid,Side*146,12},{Len,7,24},Ink);
                 Part({Mid,Side*136,87},{6,6,Len},Edge,{90,0,0},Pipe);
@@ -114,14 +169,14 @@ struct FWorkshop
             if (Side<0)
             {
                 Wall(-450,350);
-                Part({650,-305,150},{600,10,300},Paint);
+                Concrete({650,-305,150},{600,10,300},{.93f,.99f,.96f});
             }
             else
             {
                 Wall(-450,-126);
                 Wall(106,350);
-                Part({365,305,150},{30,10,300},Paint);
-                Part({770,305,150},{360,10,300},Paint);
+                Concrete({365,305,150},{30,10,300},{.93f,.99f,.96f});
+                Concrete({770,305,150},{360,10,300},{.93f,.99f,.96f});
             }
             Part({350,Side*225,150},{10,150,300},Teal);
             Part({-50,Side*82,.12},{790,4,.2},Safety);
@@ -149,8 +204,8 @@ struct FWorkshop
         Part({346,0,256},{28,287,47},Ink);
         Part({330,0,235},{2,286,4},Safety);
         Mark({330,0,260},TEXT("07     /     DISPATCH"),23,White);
-        Light({-118,26,224},{.37f,.65f,1},840,390,true);
-        Light({169,-22,226},{.55f,.8f,1},1100,390,true);
+        Light({-118,26,224},{.62f,.77f,1},990,390,true);
+        Light({169,-22,226},{.62f,.79f,1},1290,390,true);
         Light({315,0,216},{1,.70f,.34f},260,176);
     }
 
@@ -166,12 +221,12 @@ struct FWorkshop
             for (int J=0;J<6;J++)
             {
                 if (J<2 && I>=5) continue;
-                Part({-115.+I*105,200.+J*100,-.5},{104,99,1},Steel*R.FRandRange(.6f,.95f));
+                Concrete({-115.+I*105,200.+J*100,-.5},{104.5,99.5,1},Color(.58f,.62f,.66f)*R.FRandRange(.85f,.99f),true);
             }
-        Part({-175,450,150},{10,600,300},Paint);
-        Part({255,745,150},{850,10,300},Paint);
+        Concrete({-175,450,150},{10,600,300},{.93f,.99f,.96f});
+        Concrete({255,745,150},{850,10,300},{.93f,.99f,.96f});
         Part({675,522,150},{10,435,300},Teal);
-        Part({250,324,150},{12,338,300},Paint);
+        Concrete({250,324,150},{12,338,300},{.93f,.99f,.96f});
         Part({250,490,125},{24,18,250},Rust);
         Part({-10,150,260},{230,18,80},Ink);
         Mark({-10,139,246},TEXT("03   /   SERVICE"),22,Safety,-90);
@@ -206,7 +261,7 @@ struct FWorkshop
             const double Z = 270.-I*13;
             Part({134.+14*I,467,Z},{3,4,68},Rubber,{-28,0,0},Pipe);
         }
-        Light({45,594,219},{.28f,.76f,.92f},1630,392,true);
+        Light({45,594,219},{.51f,.76f,.91f},1240,392,true);
         Light({443,578,164},{1,.35f,.09f},810,353,true);
         Light({-67,172,195},{1,.28f,.09f},410,281);
         Part({106,150,202},{10,9,23},Orange);
@@ -435,11 +490,16 @@ void ALiftPlayer::CreateRoom()
     Post.AutoExposureSpeedUp=10.f;
     Post.AutoExposureSpeedDown=20.f;
     Post.bOverride_VignetteIntensity=true;
-    Post.VignetteIntensity=.48f;
+    Post.VignetteIntensity=.38f;
+    Post.bOverride_ColorSaturation=true;
+    Post.ColorSaturation=FVector4(1,1,1,.78);
+    Post.bOverride_FilmGrainIntensity=true;
+    Post.FilmGrainIntensity=.14f;
     Post.bOverride_MotionBlurAmount=true;
     Post.MotionBlurAmount=0;
     FWorkshop Set(GetWorld());
     Set.Corridor();
+    Set.Utilities();
     Set.Lift();
     Set.Files();
     Set.Desk();

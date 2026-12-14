@@ -4,6 +4,8 @@ UE 5.9 单机原型。60 秒内拿起橙色档案箱，带回绿色货梯。首�
 
 [试玩说明](docs/PLAY.md) · [主持人记录表](docs/06-P0.md) · [设计文档](docs/01-GDD.md) · [协作规范](docs/05-Team.md)
 
+[美术资产与授权](docs/ASSETS.md) 记录了场景贴图、来源及重新导入方法。首次检出请确认 Git LFS 下载成功再打开工程。
+
 ## 检修区试玩版
 
 沿主廊可直达档案室。右侧通道穿过 03 检修区和配电间，搜取补给后可从第二个门回到档案室。主目标不变。手枪是原创静态展示道具。手套使用程序网格和关节链，脚步与通风声实时合成。
@@ -14,11 +16,13 @@ UE 5.9 单机原型。60 秒内拿起橙色档案箱，带回绿色货梯。首�
 
 ## 从干净检出到 Windows 测试包
 
-使用 Windows x64、Git、PowerShell 和 Epic 版 UE 5.9。安装 Visual Studio 2026 Build Tools，选 C++ 桌面开发、MSVC x64/x86 14.50、Windows 11 SDK 10.0.26100、.NET Framework 4.8 SDK 和目标包。无需打开 Visual Studio IDE。建议在本地可写目录检出。
+使用 Windows x64、Git、Git LFS、PowerShell 和 Epic 版 UE 5.9。安装 Visual Studio 2026 Build Tools，选 C++ 桌面开发、MSVC x64/x86 14.50、Windows 11 SDK 10.0.26100、.NET Framework 4.8 SDK 和目标包。无需打开 Visual Studio IDE。建议在本地可写目录检出。
 
 ~~~powershell
+git lfs install
 git clone https://github.com/liangkai210/lastlift.git
 cd lastlift
+git lfs pull
 .\Tools\Dev.ps1 Test
 .\Tools\Dev.ps1 Build
 .\Tools\Dev.ps1 Editor
