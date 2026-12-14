@@ -19,19 +19,31 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'Saved/Studio'
 MESH = 'https://api.meshy.ai/openapi/v2/'
 AUDIO = 'https://api.elevenlabs.io/'
-VIEWS = 'Dispatch Pickup Return Service Cache Body Focus Pulse PilotMiss'.split()
+VIEWS = 'Dispatch Pickup Return Service Cache Body Focus Pulse PilotMiss Manifest Cipher Boarding'.split()
 
 
 def review(folder):
     log = (folder/'game.log').read_text(encoding='utf8', errors='replace')
-    sheet = Image.new('RGB', (1200, 750))
+    views = VIEWS[:9]
+    current = 'LastLift v0.3 round=' in log or 'LastLift v0.4 round=' in log
+    if current or 'LastLift v0.2 round=' in log or 'Tracing Screenshot "Manifest' in log:
+        views += VIEWS[9:]
+    current = 'LastLift v0.3 round=' in log or 'LastLift v0.4 round=' in log
+    if current or 'LastLift v0.2 round=' in log:
+        views += ['Briefing','Emergency','Debrief']
+    if current:
+        views += ['Skyline','Salvage','Express']
+    sheet = Image.new('RGB', (1200, 250*((len(views)+2)//3)))
     draw = ImageDraw.Draw(sheet)
     issues, stats = [], {}
-    for i, name in enumerate(VIEWS):
+    for i, name in enumerate(views):
         saved = folder / (name+'.png')
         if not saved.exists():
             files = [ROOT/'Saved/Screenshots/WindowsEditor'/(stem+'.png')
                      for stem in re.findall(r'Tracing Screenshot "('+name+r'\d+)"', log)]
+            packaged = folder/'User/Saved/Screenshots/Windows'
+            if packaged.is_dir():
+                files = list(packaged.glob(name+'[0-9]*.png'))
             files = [p for p in files if p.is_file()]
             if not files:
                 issues.append(name+' missing')
@@ -43,6 +55,16 @@ def review(folder):
             stats[name] = [im.size, round(stat.mean[0], 2), round(stat.stddev[0], 2)]
             if gray.getextrema()[1] - gray.getextrema()[0] < 12 or stat.stddev[0] < 2:
                 issues.append(name+' nearly flat')
+            if current and name in ('Briefing', 'Dispatch', 'Skyline'):
+                # Exclude UI panels. Text and crosshairs can mask an empty world.
+                world = gray.resize((1280,720)).crop((340,100,960,340))
+                if ImageStat.Stat(world).mean[0] < 15:
+                    issues.append(name+' scenery missing or too dark')
+            # Check text contrast in the mission card, not just overall scene detail.
+            if current and name == 'Briefing' and im.size == (1280, 720):
+                card = gray.crop((50, 536, 590, 617))
+                if sum(card.histogram()[160:]) < 100:
+                    issues.append('Briefing mission text missing or unreadable')
             x, y = i%3 * 400, i//3 * 250
             sheet.paste(im.convert('RGB').resize((400,225)), (x,y))
             draw.text((x+6,y+229), name, fill='white')

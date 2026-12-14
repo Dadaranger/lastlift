@@ -32,8 +32,8 @@ void MakeSleeve(UProceduralMeshComponent* Mesh)
         {
             double A=2*PI*J/Sides;
             const double Fold=U*34.+1.3*FMath::Sin(A*2.+U*6.)+.5*FMath::Cos(3*A);
-            const double R=(.52-.15*U+.025*FMath::Sin(3*A+U*4.)+
-                (.024+.027*U)*FMath::Sin(Fold)+.017*FMath::Sin(1.97*Fold))*
+            const double R=(.57-.12*U+.032*FMath::Sin(3*A+U*4.)+
+                (.043+.034*U)*FMath::Sin(Fold)+.017*FMath::Sin(1.97*Fold))*
                 (1.-.93*LastLift::Conditions::Ease((U-.83)/.17));
             V.Add({100*(U-.5),100*R*FMath::Cos(A),100*R*FMath::Sin(A)});
             UV.Add({1.12*U,1.55*J/Sides});
@@ -63,7 +63,7 @@ void ALiftPlayer::CreateHands()
     HandMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     HandMesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
     HandMesh->RegisterComponent();
-    auto* Leather=Dyed(HandMesh,TEXT("/Game/Foundry/Depot/M_fabric_leather_01.M_fabric_leather_01"),{.23f,.31f,.35f});
+    auto* Leather=Dyed(HandMesh,TEXT("/Game/Foundry/Depot/M_fabric_leather_01.M_fabric_leather_01"),{.095f,.097f,.086f});
     for (int I=0;I<HandMesh->GetNumMaterials();++I) HandMesh->SetMaterial(I,Leather);
 
     // Sample the template once. Runtime posing blends the local bone transforms.
@@ -108,7 +108,7 @@ void ALiftPlayer::CreateHands()
     Cloth->SetupAttachment(Sleeve->GetRootComponent());
     Cloth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Cloth->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
-    Cloth->SetMaterial(0,Dyed(Cloth,TEXT("/Game/Foundry/Depot/M_denim_fabric_04.M_denim_fabric_04"),{.22f,.21f,.135f}));
+    Cloth->SetMaterial(0,Dyed(Cloth,TEXT("/Game/Foundry/Depot/M_denim_fabric_04.M_denim_fabric_04"),{.078f,.092f,.071f}));
     Cloth->RegisterComponent();
     MakeSleeve(Cloth);
 }

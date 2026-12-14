@@ -1,5 +1,36 @@
 # LastLift 美术资产清单
 
+## 货运站 · v0.4
+
+站台使用 [Freight Station](https://polyhaven.com/a/freight_station) 的实拍全景作远景，作者 Sergej Majboroda。近景的栏杆、轨道、货箱和立柱为实时几何。全景不会产生近景视差。以下模型与全景使用 [Poly Haven CC0](https://polyhaven.com/license)。
+
+| 资源 | 作者 | 用途 |
+|---|---|---|
+| [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02) | James Ray Cock、Jurita Burger | 站台装卸箱 |
+| [Old Military Crate](https://polyhaven.com/a/old_military_crate) | Jack Mava | 货运区旧箱 |
+| [Barrel 03](https://polyhaven.com/a/barrel_03) | Serhii Khromov | 走廊和检修区 |
+| [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer | 杂物 |
+| [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart) | Jule Bielitz | 对面站台 |
+| [Cement Bag](https://polyhaven.com/a/cement_bag) | PierreB3D | 地面杂物 |
+
+模型按下文 Depot 方法重建，统一取 1K 版本。工具会校验 FBX、漫反射、法线和 ARM 的 MD5。近景圆角素材和原创前景外观分别由 Blender 脚本 Tools/studio/finish_blocks.py、Tools/studio/prop_art.py 生成，运行时末尾传入 -- 和 Saved/Studio/Realism 目录绝对路径。将 Freight Station 的 files 元数据保存为该目录下的 freight_station.json，tonemapped JPG 保存为 freight_station-full.jpg。用下文 Depot 的 UE Python 命令运行 Tools/FoundryFinish.py，会校验全景并在 /Game/Foundry/Finish 建立 M_Horizon、M_Burnished 与通用近景网格。SM_Relief 是一体式游戏外观网格，在 PilotRoom.cpp 中按六个材质槽分配色调。M_Burnished 使用已有 Metal Plate 02 贴图。两个生成材质的同名节点会被重建。
+
+## Afterglow · v0.3
+
+高架站台、回收机与列车由 Platform.inl 使用基础几何体及下方 Depot 资产搭建。夕照天空为原创程序材质，使用 UE Python 命令行运行 Tools/Afterglow.py 重建 M_Afterglow。该脚本会重建同名材质节点。LL_Rail 使用本机 Qwen3-TTS 生成「核心到手。带上档案箱，去九号站台，接驳车马上就到。」经 220–4800 Hz 带通滤波，峰值归一化至 0.78，导入为 48 kHz 单声道 WAV。两项资源都在 NightShift 目录。
+
+## NightShift · v0.2
+
+`Content/Foundry/NightShift` 使用 Git LFS。加密盘由项目脚本 `Tools/studio/shift_drive.py` 在 Blender 4.5 制作，导出 FBX 后导入为 SM_Cipher。网格尺寸约 31.5 × 16.25 × 27 cm。机柜、文字、灯带与材质由 PilotRoom.cpp 在运行时组装。
+
+| 资源 | 本地来源 | 使用位置 |
+|---|---|---|
+| LL_Brief、LL_Close | Qwen3-TTS 0.6B CustomVoice，Vivian 预设，带通滤波 | 开场委托和剩余 8 秒预警 |
+| LL_Lock | Stable Audio Open 1.0，截取锁扣声 | 拾取医疗包或完成取盘 |
+| LL_Chime | MOSS-SoundEffect v2，电梯到站铃 | 成功撤离 |
+
+四段声音以 48 kHz 单声道导入。游戏运行时不加载模型。公开分发前核对 [Stable Audio 许可](https://stability.ai/license) 和平台生成内容披露要求。模型与本机安装方式见 [STUDIO](STUDIO.md)。
+
 ## 03 检修区和 07 档案室
 
 | 资产和出处 | 作者 | 覆盖宽度 | 用途 |

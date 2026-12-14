@@ -78,7 +78,7 @@ if ($Task -in 'Build','Package') {
     & "$Engine\Engine\Build\BatchFiles\Build.bat" LastLiftEditor Win64 Development "-Project=$project" -WaitMutex
     if ($LASTEXITCODE) { throw "UE build failed ($LASTEXITCODE)" }
     if ($Task -eq 'Package') {
-        if (!$PackageDir) { $PackageDir = "$root\Builds\v0.1-$(Get-Date -Format yyyyMMdd-HHmmss)" }
+        if (!$PackageDir) { $PackageDir = "$root\Builds\v0.4-$(Get-Date -Format yyyyMMdd-HHmmss)" }
         if (Test-Path $PackageDir) { throw "Refusing to overwrite $PackageDir" }
         $archive = (New-Item -ItemType Directory -Path $PackageDir).FullName
         & "$Engine\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$project" -noP4 -unattended -platform=Win64 -clientconfig=Development -build -cook -map=/Engine/Maps/Entry -stage -pak -archive "-archivedirectory=$archive" -prereqs -utf8output

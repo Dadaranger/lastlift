@@ -82,6 +82,10 @@ def make(name,size):
         u.log('Bounds '+name+' '+str(bounds.origin)+' '+str(bounds.box_extent))
     u.log('Depot ready '+name)
 
+for item in ['barrel_03','old_military_crate','wooden_crate_02','industrial_storage_cart','cement_bag','trashbag']:
+    if not assets.does_asset_exist(folder+'/SM_'+item):
+        make(item,'1k')
+
 for item in ['metal_toolbox','metal_office_desk','fabric_leather_01','denim_fabric_04','metal_plate_02',
              'worn_metal_rack','cardboard_box_01','power_box_01','old_military_compressor',
              'metal_jerrycan_green','medical_box','metal_tool_chest','metal_stool_01']:

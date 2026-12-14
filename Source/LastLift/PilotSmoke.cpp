@@ -38,6 +38,10 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
         if (!Body || (SmokeCycle==0 && (Motion.Shots!=2 || Contacts!=2 || Motion.Zoom!=0)))
             return Fail(TEXT("body, aim, fire, impact or carry lock"));
         if (SmokeCycle>=1 && Supplies.Stored!=1) return Fail(TEXT("salvage settlement"));
+        if (Shift.Exit<2. || (SmokeCycle==1 && (!Shift.Disk || !Shift.Overtime || Shift.LastPayout!=2500)))
+            return Fail(TEXT("night shift contract"));
+        if(SmokeCycle==3 && (!Rail.Express || Rail.Count()!=2 || Shift.LastPayout!=4750))
+            return Fail(TEXT("express payout"));
         ++SmokeCycle;
         bSawMiss = false;
         RestartRound();
@@ -64,20 +68,95 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
             ++CaptureStage;
         }
     }
-    if (SmokeCycle == 1 && RouteNode < 3)
+    if (Capture && Shift.Exit>.8 && !SawBoard)
     {
-        const FVector Waypoints[]={{0,595,165},{486,595,165},{486,0,165}};
+        SawBoard=true;
+        FScreenshotRequest::RequestScreenshot(TEXT("Boarding"),true,true,false);
+    }
+    if (SmokeCycle==3)
+    {
+        const FVector Path[]={{0,-1040,165},{-550,-1105,165},{200,-1105,165},
+            {484,-1000,165},{484,0,165},{678,0,165},{484,0,165},{484,-1000,165},
+            {-904,-1020,165},{-904,-1500,165}};
+        const FVector To=Path[RailNode]-Eye;
+        Look=To.Rotation();
+        Look.Pitch=-8;
+        Ahead=1;
+        Press=false;
+        if(RailNode==0 && Capture && Eye.Y < -515 && CaptureStage==7)
+        {
+            FScreenshotRequest::RequestScreenshot(TEXT("Skyline"),true,true,false);
+            ++CaptureStage;
+        }
+        if(To.Size()<23)
+        {
+            Ahead=0;
+            if((RailNode==1 || RailNode==2) && !Rail.Has(RailNode-1))
+            {
+                Look=FRotator(-19,-90,0);
+                AutoDownload=true;
+                if(Capture && RailNode==1 && Rail.Progress>.55 && CaptureStage==8)
+                {
+                    FScreenshotRequest::RequestScreenshot(TEXT("Salvage"),true,true,false);
+                    ++CaptureStage;
+                }
+                return;
+            }
+            if(RailNode==5 && Run.State!=Phase::Carry)
+            {
+                Look=FRotator(-24,0,0);
+                Press=Run.State==Phase::Ready;
+                return;
+            }
+            if(RailNode==9)
+            {
+                Look=FRotator(-6,-90,0);
+                if(Capture && Shift.Exit>.4 && CaptureStage==9)
+                {
+                    FScreenshotRequest::RequestScreenshot(TEXT("Express"),true,true,false);
+                    ++CaptureStage;
+                }
+                return;
+            }
+            ++RailNode;
+        }
+        return;
+    }
+    if (SmokeCycle == 1 && RouteNode < 5)
+    {
+        const FVector Waypoints[]={{0,595,165},{486,595,165},{572,507,165},{486,410,165},{486,0,165}};
         const FVector To=Waypoints[RouteNode]-Eye;
         Look=To.Rotation();
         Look.Pitch=-7;
         Ahead=1;
         Press=false;
+        if (Capture && RouteNode==1 && Eye.X>130 && Eye.X<280)
+        {
+            MapOpen=true;
+            if (!SawChart)
+            {
+                SawChart=true;
+                FScreenshotRequest::RequestScreenshot(TEXT("Manifest"),true,true,false);
+            }
+        }
+        if (RouteNode==2 && (To.Size()<24 || Shift.Scan>0) && !Shift.Disk)
+        {
+            Ahead=0;
+            AutoDownload=true;
+            Look=FRotator(-16,0,0);
+            if (Capture && Shift.Scan>.65 && CaptureStage==4)
+            {
+                CaptureStage=5;
+                FScreenshotRequest::RequestScreenshot(TEXT("Cipher"),true,true,false);
+            }
+            return;
+        }
         if (Capture && RouteNode==0 && Eye.Y>209 && CaptureStage==3)
         {
             FScreenshotRequest::RequestScreenshot(TEXT("Service"),true,true,false);
             ++CaptureStage;
         }
-        if (To.Size()<22)
+        if (To.Size()<22 || (RouteNode==2 && Shift.Disk))
         {
             if (RouteNode==0)
             {
@@ -88,6 +167,11 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
             ++RouteNode;
         }
         return;
+    }
+    if (Capture && SmokeCycle==1 && Shift.Disk && CaptureStage==5 && Run.State==Phase::Carry && Eye.X<160)
+    {
+        FScreenshotRequest::RequestScreenshot(TEXT("Emergency"),true,true,false);
+        CaptureStage=6;
     }
     if (Run.State == Phase::Miss)
     {
@@ -110,7 +194,7 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
     if (SmokeCycle==2 && Eye.X>180 && Eye.X<290 && Run.State==Phase::Ready)
     {
         Look.Pitch=-81;
-        if (Capture && CaptureStage==4)
+        if (Capture && CaptureStage==6)
         {
             ++CaptureStage;
             FScreenshotRequest::RequestScreenshot(TEXT("Body"),true,true,false);

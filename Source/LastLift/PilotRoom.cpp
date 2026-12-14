@@ -4,6 +4,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/PointLight.h"
@@ -19,15 +20,18 @@ namespace
 {
 using Color = FLinearColor;
 const Color Steel(.13f,.16f,.17f), Edge(.32f,.35f,.34f), Ink(.016f,.024f,.029f);
-const Color Teal(.035f,.115f,.13f), Paint(.30f,.33f,.30f), Rubber(.009f,.012f,.015f);
-const Color Paper(.66f,.59f,.41f), Rust(.34f,.085f,.026f), Safety(.94f,.39f,.037f);
-const Color Orange(.82f,.135f,.012f), Mint(.16f,.9f,.52f), White(.85f,.86f,.78f);
+const Color Teal(.096f,.118f,.11f), Paint(.30f,.33f,.30f), Rubber(.009f,.012f,.015f);
+const Color Paper(.66f,.59f,.41f), Rust(.34f,.085f,.026f), Safety(.54f,.31f,.088f);
+const Color Orange(.82f,.135f,.012f), Mint(.35f,.67f,.48f), White(.85f,.86f,.78f);
 
 // Reuse a single material per finish. Only the case and hand need moving parts.
 struct FWorkshop
 {
     UWorld* World;
     UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    UStaticMesh* Blank=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Foundry/Finish/SM_Blank.SM_Blank"));
+    UStaticMesh* Strip=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Foundry/Finish/SM_Strip.SM_Strip"));
+    UStaticMesh* Plate=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Foundry/Finish/SM_Plate.SM_Plate"));
     UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     UStaticMesh* Pipe = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
@@ -35,10 +39,11 @@ struct FWorkshop
     UMaterialInterface* CastWall = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Concrete/M_Cast.M_Cast"));
     UMaterialInterface* Slab = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Concrete/M_Slab.M_Slab"));
     TMap<FColor,UMaterialInstanceDynamic*> WallFinishes, FloorFinishes;
-    UMaterialInterface* Enamel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Enamel.M_Enamel"));
+    UMaterialInterface* Enamel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Finish/M_Burnished.M_Burnished"));
     UMaterialInterface* Weave=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Weave.M_Weave"));
     UMaterialInterface* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Indicator.M_Indicator"));
     bool Fixed = true;
+    TArray<APointLight*> Circuit;
     bool Foreground = false;
     TMap<FColor,UMaterialInstanceDynamic*> Materials;
     AStaticMeshActor* Parent = nullptr;
@@ -54,6 +59,14 @@ struct FWorkshop
         if (Fixed) Mesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
         if (!Fixed) Mesh->SetCastShadow(false);
         if (Foreground) Mesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+        // Rounded stock for close shots. Preserve world bounds and attachment pivots.
+        if(Foreground && !Shape && !Parent && S==FVector(1.)) Shape=Cube;
+        if((Foreground || (Fixed && S.GetMin()>=3. && S.GetMax()<82.)) && !Shape && Blank && Plate && Strip)
+        {
+            if(S.X>2.5*S.Y && S.X>2.5*S.Z) { Shape=Strip; S.X/=4.; }
+            else if(S.Z<.35*FMath::Min(S.X,S.Y)) { Shape=Plate; S.Z/=.16; }
+            else Shape=Blank;
+        }
         Mesh->SetStaticMesh(Shape ? Shape : Cube);
         auto*& Surface = Materials.FindOrAdd(C.ToFColorSRGB());
         if (!Surface)
@@ -72,7 +85,7 @@ struct FWorkshop
     void Luminous(AStaticMeshActor* A,Color Tint)
     {
         auto* M=UMaterialInstanceDynamic::Create(Glow,World);
-        M->SetVectorParameterValue(TEXT("Color"),Tint);
+        M->SetVectorParameterValue(TEXT("Color"),Foreground ? Color(.14f,.16f,.127f) : Tint);
         A->GetStaticMeshComponent()->SetMaterial(0,M);
         A->GetStaticMeshComponent()->SetCastShadow(false);
     }
@@ -196,8 +209,9 @@ struct FWorkshop
             };
             if (Side<0)
             {
-                Wall(-450,350);
-                Concrete({650,-305,150},{600,10,300},{.93f,.99f,.96f});
+                Wall(-450,-126);
+                Wall(106,350);
+                // West platform has two open access points.
             }
             else
             {
@@ -220,7 +234,7 @@ struct FWorkshop
                 Part({X,Side*105,266},{17,17,8},Ink,{90,0,0},Pipe);
                 if (Side > 0) Part({X,0,284},{18,300,10},Steel);
             }
-            Mark({Side>0 ? 220. : -5.,Side*147,172},TEXT("B  /  07"),34,Ink,-90*Side);
+            if(Side>0) Mark({220.,Side*147,172},TEXT("B  /  07"),34,Ink,-90*Side);
             for (int J=0; J<5; ++J)
                 Part({-245.+J*135,Side*117,.2},{44,10,.25},Paper,{0,Side*30,0});
         }
@@ -231,9 +245,9 @@ struct FWorkshop
         }
         Part({346,0,256},{28,287,47},Ink);
         Part({330,0,235},{2,286,4},Safety);
-        Mark({330,0,260},TEXT("07     /     DISPATCH"),23,White);
-        Light({-118,26,224},{.62f,.77f,1},990,390,true);
-        Light({169,-22,226},{.62f,.79f,1},1290,390,true);
+        Mark({330,0,260},TEXT("07      DISPATCH"),17,White);
+        Circuit.Add(Light({-118,26,224},{.62f,.77f,1},990,390,true));
+        Circuit.Add(Light({169,-22,226},{.62f,.79f,1},1290,390,true));
         Light({315,0,216},{1,.70f,.34f},260,176);
     }
 
@@ -282,11 +296,17 @@ struct FWorkshop
         Asset(TEXT("cardboard_box_01"),{435,653,.6},15,.82);
         Part({44,707,64},{158,68,128},Steel);
         Part({44,671,77},{153,5,92},Teal);
-        Part({44,669,75},{90,4,9},White);
-        Part({44,668,75},{9,4,71},White);
+        for(int I=0; I<5; ++I) Part({-9,667,105.-4*I},{32,2,1.9},Ink);
+        for(double X:{-28.,114.})
+        {
+            Part({X,665,79},{3,4,93},Steel);
+            for(double Z:{49.,91.}) Part({X,661,Z},{6,5,14},Edge);
+        }
+        Part({44,668,75},{44,4,8},White);
+        Part({44,668,75},{8,4,44},White);
         Part({44,719,178},{187,16,62},Ink);
-        Mark({44,709,178},TEXT("03  /  MEDICAL"),20,White,-90);
-        Asset(TEXT("medical_box"),{-5,702,128},178,.88);
+        Mark({44,709,178},TEXT("03  /  MEDICAL"),15,White,-90);
+        Asset(TEXT("cardboard_box_01"),{-5,699,128},176,.56);
         for (int I=0;I<6;++I)
         {
             const double Z = 270.-I*13;
@@ -294,7 +314,7 @@ struct FWorkshop
         }
         Light({-69,421,150},{.52f,.84f,1.f},680,290);
         Light({150,584,147},{1,.51f,.21f},390,244);
-        Light({45,594,219},{.51f,.76f,.91f},1240,392,true);
+        Circuit.Add(Light({45,594,219},{.51f,.76f,.91f},1240,392,true));
         Light({443,578,164},{1,.35f,.09f},810,353,true);
         Light({-67,172,195},{1,.28f,.09f},410,281);
         Part({106,150,202},{10,9,23},Orange);
@@ -321,16 +341,37 @@ struct FWorkshop
             double W=R.FRandRange(2,14);
             Part({X,Y,W*.12},{W,W*.65,W*.42},I%3 ? Paint : Ink,{16,R.FRandRange(-90,90),12});
         }
-        for (int I=0;I<26;++I)
+        for (int I=0;I<12;++I)
             Part({R.FRandRange(40,563),R.FRandRange(-90,112),.38+I*.014},{28,19,.07},
                 Paper*R.FRandRange(.35f,.78f),{0,R.FRandRange(-80,80),0});
-        Parent=Part({52,679,148},{62,36,33},Orange);
-        Part({52,679,164},{64,38,5},Paper);
-        Part({52,660,149},{25,2,6},White);
-        Part({52,660,149},{6,2,24},White);
+        Parent=Asset(TEXT("medical_box"),{52,695,128},179,1.12);
         auto* Result=Parent;
         Parent=nullptr;
         return Result;
+    }
+
+    void Freight()
+    {
+        Asset(TEXT("barrel_03"),{382,-231,0},31,.64);
+        Asset(TEXT("trashbag"),{579,235,0},15,.87);
+        Asset(TEXT("cement_bag"),{600,187,0},-14,.81);
+        Asset(TEXT("trashbag"),{188,397,0},114,.83);
+        Asset(TEXT("barrel_03"),{192,461,0},17,.92);
+        Asset(TEXT("cement_bag"),{-98,299,0},22,.85);
+        Asset(TEXT("trashbag"),{-113,249,0},-18,.95);
+        Asset(TEXT("trashbag"),{165,-117,0},39,.88);
+        Asset(TEXT("cement_bag"),{235,-113,.5},78,.95);
+        Asset(TEXT("cement_bag"),{231,-111,16},85,.87);
+        Asset(TEXT("barrel_03"),{289,111,0},31,.87);
+        Asset(TEXT("cardboard_box_01"),{285,111,81},14,.59);
+        Asset(TEXT("old_military_crate"),{658,226,0},89,.45);
+
+        Asset(TEXT("wooden_crate_02"),{391,237,0},88,.55);
+        Asset(TEXT("trashbag"),{401,174,0},44,.81);
+        for(int I=0;I<3;++I)
+        {
+            Part({927,-82+I*5.,201},{4,4,192},Steel,{0,0,0},Pipe);
+        }
     }
 
     void Lift(TObjectPtr<AStaticMeshActor>& Left,TObjectPtr<AStaticMeshActor>& Right)
@@ -398,7 +439,7 @@ struct FWorkshop
         }
         Part({935,0,164},{10,162,178},Teal);
         Part({929,0,114},{2,150,4},Safety);
-        Mark({928,0,181},TEXT("07"),95,Paper);
+        Mark({928,0,181},TEXT("07"),64,Paper);
         Mark({928,0,238},TEXT("LOGISTICS    /    ARCHIVE"),11,White);
         Mark({928,0,98},TEXT("SECTOR    B"),16,Paper);
         Light({866,0,196},{.36f,.73f,1},410,228);
@@ -406,7 +447,7 @@ struct FWorkshop
         Light({787,202,129},{.45f,.72f,.92f},760,246);
         Light({520,-70,106},{.68f,.81f,1.f},260,373);
         Light({735,166,178},{.47f,.72f,1},295,245);
-        Light({575,145,240},{.38f,.64f,.87f},1250,435,true);
+        Circuit.Add(Light({575,145,240},{.38f,.64f,.87f},1250,435,true));
     }
     void Desk()
     {
@@ -429,7 +470,7 @@ struct FWorkshop
     {
         auto* Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Depot/M_metal_toolbox.M_metal_toolbox"));
         auto* Finish=UMaterialInstanceDynamic::Create(Surface,World);
-        Finish->SetVectorParameterValue(TEXT("Color"),Color(3.25f,.93f,.43f));
+        Finish->SetVectorParameterValue(TEXT("Color"),Color(2.32f,.82f,.39f));
         auto Piece=[&](const TCHAR* Suffix)
         {
             const FString Path=FString::Printf(TEXT("/Game/Foundry/Depot/Case/LLCase_metal_toolbox%s.LLCase_metal_toolbox%s"),Suffix,Suffix);
@@ -457,56 +498,37 @@ struct FWorkshop
 
     AStaticMeshActor* Prop()
     {
-        // Original LL-07 view model with inset trim and contrasting wear.
-        Parent=Part({0,0,0},{1,1,1},Ink);
-        const Color Slate(.086f,.105f,.119f), Bronze(.37f,.223f,.113f);
-        Part({0,0,-.6},{5,3.7,13},Rubber,{12,0,0});
-        Part({-1,0,-7},{5.8,4.1,1.4},Slate);
-        Part({5,0,4},{17,3.9,4},Ink);
-        Part({6,0,6.8},{21,4.2,3.4},Slate);
-        Part({6,0,8.49},{20,3.46,.48},Ink);
-        Part({6,0,8.75},{15,2.16,.12},Rubber);
-        for (int J=0;J<12;++J)
-            Part({-.6+J*.94,0,8.83},{.14,1.8,.08},Slate);
-        for (double D : {-1.,1.})
+        // One authored silhouette, with a shared worn finish and separate paint regions.
+        auto* Shape=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Foundry/Finish/SM_Relief.SM_Relief"));
+        check(Shape && Enamel);
+        auto* Model=Part(FVector::ZeroVector,FVector(100.),Ink,FRotator::ZeroRotator,Shape);
+        auto* Mesh=Model->GetStaticMeshComponent();
+        const TMap<FName,Color> Palette={
+            {TEXT("Carbon"),{.027f,.028f,.025f}},
+            {TEXT("Oxide"),{.082f,.084f,.078f}},
+            {TEXT("Ash"),{.173f,.164f,.135f}},
+            {TEXT("Anodized"),{.047f,.054f,.057f}},
+            {TEXT("Ochre"),{.66f,.33f,.088f}},
+            {TEXT("Stencil"),{.66f,.67f,.58f}}};
+        for(int I=0;I<Shape->GetStaticMaterials().Num();++I)
         {
-            Part({6,1.92*D,8.43},{20.8,.36,.38},Steel,{0,0,45});
-            Part({-4.69,1.74*D,6.84},{.34,.43,2.83},Steel);
-            Part({-4.85,1.29*D,6.11},{.16,.37,.37},Bronze,{90,0,0},Pipe);
-            Part({2.65,2.19*D,4.81},{1.1,.33,.66},Bronze);
+            const FName Slot=Shape->GetStaticMaterials()[I].MaterialSlotName;
+            const Color* Tint=Palette.Find(Slot);
+            auto* Finish=UMaterialInstanceDynamic::Create(Enamel,World);
+            Finish->SetVectorParameterValue(TEXT("Color"),Tint ? *Tint : Steel);
+            Mesh->SetMaterial(I,Finish);
         }
-        Part({-4.93,0,7.42},{.09,1.48,.17},Bronze);
-        Part({-4.93,0,6.79},{.09,1.23,.65},Ink);
-        Part({-4.99,0,6.79},{.07,.44,.44},Rubber,{90,0,0},Pipe);
-        Part({-4.6,0,6.77},{.34,3.38,2.65},Rubber);
-        Part({-4.8,0,6.77},{.22,2.1,1.84},Slate);
-        for (double Side : {-1.,1.})
-        {
-            Part({-2.9,Side*1.4,9.1},{2.1,.85,1.2},Ink);
-            Luminous(Part({-4,Side*1.4,9.19},{.14,.38,.38},Mint),{.18f,2.4f,1.65f});
-            Part({6,Side*2.13,5.33},{19,.14,.25},Rubber);
-            Part({7,Side*2.13,7.13},{6,.15,1.45},Ink);
-            Part({6,Side*2.23,7.1},{3.4,.12,.52},Bronze);
-            for (int I=0;I<6;++I)
-                Part({-3.+.83*I,Side*2.15,6.95},{.36,.24,2.5},Rubber,{15,0,0});
-        }
-        Part({15,0,9.1},{1.5,.72,.96},Rubber);
-        Luminous(Part({14.2,0,9.1},{.14,.32,.55},Orange),{5.f,.84f,.11f});
-        Part({6,0,.24},{7,1,.72},Ink);
-        Part({9,0,1.6},{.82,1,3.6},Ink,{15,0,0});
-        auto* Result=Parent;
-        Parent=nullptr;
-        return Result;
+        return Model;
     }
     AStaticMeshActor* Hand()
     {
         Parent=Part(Grip,{1,1,1},{.053f,.046f,.033f});
         Parent->GetStaticMeshComponent()->SetVisibility(false);
-        Part(Grip+FVector(-6,0,0),{9.45,9.45,4.2},Rubber,{90,0,0},Pipe);
+        Part(Grip+FVector(-6,0,0),{8.35,8.35,3.6},Rubber,{90,0,0},Pipe);
         for (double X : {-7.6,-4.4})
-            Part(Grip+FVector(X,0,0),{9.36,9.36,.15},Steel,{90,0,0},Pipe);
+            Part(Grip+FVector(X,0,0),{8.4,8.4,.15},Rubber,{90,0,0},Pipe);
         Part(Grip+FVector(-6,0,4.5),{3,5,.64},Ink);
-        Part(Grip+FVector(-6,0,4.9),{1,3,.18},Safety);
+
         auto* Result=Parent;
         Parent=nullptr;
         return Result;
@@ -518,17 +540,29 @@ void ALiftPlayer::CreateRoom()
 {
     auto& Post=View->GetCameraComponent()->PostProcessSettings;
     Post.bOverride_AutoExposureBias=true;
-    Post.AutoExposureBias=-.86f;
+    Post.AutoExposureBias=-.74f;
+    Post.bOverride_AmbientOcclusionIntensity=true;
+    Post.AmbientOcclusionIntensity=1.36f;
+    Post.bOverride_AmbientOcclusionRadius=true;
+    Post.AmbientOcclusionRadius=61.f;
+    Post.bOverride_BloomIntensity=true;
+    Post.BloomIntensity=.22f;
+    Post.bOverride_ColorContrast=true;
+    Post.ColorContrast=FVector4(.99,1.01,1.02,1.02);
+    Post.bOverride_ColorGain=true;
+    Post.ColorGain=FVector4(.975,1.,.988,1.);
+    Post.bOverride_ColorOffset=true;
+    Post.ColorOffset=FVector4(.002,.003,.004,0.);
     Post.bOverride_AutoExposureSpeedUp=true;
     Post.bOverride_AutoExposureSpeedDown=true;
     Post.AutoExposureSpeedUp=10.f;
     Post.AutoExposureSpeedDown=20.f;
     Post.bOverride_VignetteIntensity=true;
-    Post.VignetteIntensity=.38f;
+    Post.VignetteIntensity=.26f;
     Post.bOverride_ColorSaturation=true;
-    Post.ColorSaturation=FVector4(1,1,1,.78);
+    Post.ColorSaturation=FVector4(1,1,1,.64);
     Post.bOverride_FilmGrainIntensity=true;
-    Post.FilmGrainIntensity=.14f;
+    Post.FilmGrainIntensity=.085f;
     Post.bOverride_MotionBlurAmount=true;
     Post.MotionBlurAmount=0;
     FWorkshop Set(GetWorld());
@@ -537,8 +571,60 @@ void ALiftPlayer::CreateRoom()
     Set.Lift(DoorLeft,DoorRight);
     Cabin=Set.Light({-530,0,176},{.65f,1.f,.91f},820,290,true);
     Set.Files();
+#include "Platform.inl"
     Set.Desk();
+    Set.Freight();
     Kit=Set.Service();
+    for (auto* Source : Set.Circuit) Mains.Add(Source);
+    Torch=NewObject<USpotLightComponent>(View);
+    Torch->SetMobility(EComponentMobility::Movable);
+    Torch->SetupAttachment(View->GetCameraComponent());
+    Torch->SetRelativeLocation({6,0,4});
+    Torch->SetInnerConeAngle(11);
+    Torch->SetOuterConeAngle(32);
+    Torch->SetAttenuationRadius(760);
+    Torch->SetIntensity(1450);
+    Torch->SetLightColor({.88f,.94f,1.f});
+    Torch->SetCastShadows(false);
+    Torch->SetVisibility(false);
+    Torch->RegisterComponent();
+    // Data rack on the east wall of the power room, clear of the dogleg.
+    Set.Part({665,507,116},{10,118,230},Ink);
+    Set.Part({657,507,124},{8,96,158},Steel);
+    Set.Part({650,507,140},{8,61,52},Rubber);
+    Set.Mark({651,507,183},TEXT("04  /  CIPHER"),12,White);
+    Set.Mark({650,507,96},TEXT("OFFLINE  STORAGE"),6,Paper);
+    for (double Y : {455.,559.})
+    {
+        Set.Part({651,Y,114},{8,6,210},Safety);
+        for (int I=0;I<4;++I)
+            Set.Part({646,Y,45.+I*39},{3,7,9},Ink);
+    }
+    for(int I=0;I<8;++I) Set.Part({651,507,37.+I*5},{7,72,2},Rubber);
+    auto* Rack=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Foundry/NightShift/SM_Cipher.SM_Cipher"));
+    check(Rack);
+    Cipher=Set.Part({638,507,139},FVector(100),Steel,FRotator(0,90,0),Rack);
+    Set.Parent=Cipher;
+    Set.Luminous(Set.Part({628,507,141},{1,18,.65},White),{.03f,1.2f,1.7f});
+    Set.Part({628,507,146},{1,19,6},Safety);
+    Set.Mark({627,507,146},TEXT("C  /  04"),3,Ink);
+    for(double Y : {496.,518.}) Set.Part({628,Y,140},{1,1,16},Rubber);
+    Set.Parent=nullptr;
+    DiskGlow=Set.Light({586,546,182},{.34f,.74f,1},176,183);
+    Set.Mark({508,677,147},TEXT("04  >"),15,White,-90);
+    Set.Mark({178,737,182},TEXT("04  >"),17,Safety,-90);
+    // Recessed path lighting shows which side of the threshold starts boarding.
+    for(double X : {-260.,-54.,150.,328.})
+    {
+        for(double Side : {-1.,1.})
+        {
+            Set.Part({X,Side*73,.5},{33,5,.65},Rubber);
+            Set.Luminous(Set.Part({X,Side*73,.95},{18,1.2,.45},Mint),{.10f,.41f,.29f});
+        }
+        Guides.Add(Set.Light({X,-78,20},Mint,0,152));
+    }
+    Set.Luminous(Set.Part({LiftEdge,0,.55},{3,146,.35},Mint),{.08f,1.6f,.8f});
+    for(int I=0;I<9;++I) Set.Part({LiftEdge-10.,-64.+16*I,.5},{12,6,.4},Mint,{0,24,0});
     Emergency=Set.Light({166,354,182},{1,.12f,.026f},640,372,true);
     Set.Fixed=false;
     Set.Materials.Reset();
@@ -546,6 +632,9 @@ void ALiftPlayer::CreateRoom()
     CaseActor->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     CaseActor->GetStaticMeshComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
     Set.Materials.Reset();
+    auto* Fill=Set.Light({0,0,0},{.96f,.95f,.87f},3.8f,52.f);
+    Fill->AttachToActor(View,FAttachmentTransformRules::KeepRelativeTransform);
+    Fill->SetActorRelativeLocation({6,-11,9});
     Set.Base=Set.Enamel;
     Set.Foreground=true;
     Sidearm=Set.Prop();
@@ -592,10 +681,22 @@ void ALiftPlayer::Present(double Now)
     const bool Holding = Run.State == LastLift::Phase::Carry || Run.State == LastLift::Phase::Won;
     const bool Visible = Run.Busy() || Holding;
     auto* Camera=View->GetCameraComponent();
+    Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView,Shift.Sprint ? 98.f : 90.f,
+        GetWorld()->GetDeltaSeconds(),6.f));
+    Torch->SetVisibility(TorchOn);
+    for (auto& Source : Mains)
+        Source->GetLightComponent()->SetVisibility(!Shift.Disk);
+    Cipher->GetStaticMeshComponent()->SetVisibility(!Shift.Disk,true);
+    CastChecked<UPointLightComponent>(DiskGlow->GetLightComponent())->SetIntensity(
+        Shift.Disk ? 32 : 176+38*FMath::Sin(Now*(Shift.Scan>0 ? 7. : 2.)));
+    for (int I=0;I<Guides.Num();++I)
+        CastChecked<UPointLightComponent>(Guides[I]->GetLightComponent())->SetIntensity(
+            Holding ? 92+80*FMath::Sin(Now*4+I*1.52) : 0);
     Camera->SetFirstPersonScale(Visible ? 1.f : .43f);
-    Camera->SetFirstPersonFieldOfView(Visible ? 90.f : float(91.-16.*Motion.Alpha()));
+    Camera->SetFirstPersonFieldOfView(Visible ? 90.f : float(98.-23.*Motion.Alpha()));
     Kit->GetStaticMeshComponent()->SetVisibility(!Supplies.Packed,true);
     CastChecked<UPointLightComponent>(Emergency->GetLightComponent())->SetIntensity(
+        Shift.Disk ? 940.f+420.f*FMath::Sin(Now*4.) :
         440.f+180.f*FMath::Sin(Now*3.)+(FMath::Fmod(Now,5.3)<.18 ? -224.f : 0.f));
     Sidearm->GetStaticMeshComponent()->SetVisibility(!Visible,true);
     const FRotator Facing(0,Look.Yaw,0);
@@ -617,8 +718,8 @@ void ALiftPlayer::Present(double Now)
         const double Z=Motion.Alpha(), K=Motion.Pulse();
         const double Walk=Velocity.Size()/275.;
         const double Bob=Walk*FMath::Sin(Gait*PI);
-        const FVector Rest(37,17.3+Drift.X+.76*Bob,
-            -14.4+Drift.Y+.26*FMath::Sin(Now*2.8)+.46*Walk*FMath::Sin(Gait*2*PI));
+        const FVector Rest(38,16.2+Drift.X+.39*Bob,
+            -17.8+Drift.Y+.14*FMath::Sin(Now*2.8)+.22*Walk*FMath::Sin(Gait*2*PI));
         const FVector Origin=View->GetActorLocation();
         const FQuat RestQ=FRotator(-5.,-16.+Bob,-5.).Quaternion();
         const FQuat Aim=Look.Quaternion()*FQuat::Slerp(RestQ,FQuat::Identity,Z)*
@@ -649,6 +750,7 @@ void ALiftPlayer::Present(double Now)
         Sleeve->SetActorLocationAndRotation((Elbow+Wrist)*.5,(Wrist-Elbow).Rotation());
         Sleeve->SetActorScale3D(FVector((FVector::Dist(Elbow,Wrist)+9)/100.,.123,.12));
     }
+    AnimateRail(Now);
     AnimateDepot(Now,Holding);
     UpdateFeedback();
     CastChecked<UPointLightComponent>(Lamp->GetLightComponent())->SetIntensity(
