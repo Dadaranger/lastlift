@@ -1,11 +1,24 @@
 #include "../Source/LastLift/Round.h"
 #include "../Source/LastLift/MouseLook.h"
+#include "../Source/LastLift/Annex.h"
 #include <cassert>
 #include <initializer_list>
 using namespace LastLift;
 
 int main()
 {
+    for (int i=0;i<=600;++i) assert(Walkable(0,i));
+    for (int i=0;i<=480;++i) assert(Walkable(i,600));
+    for (int i=0;i<=600;++i) assert(Walkable(480,i));
+    assert(!Walkable(250,420) && !Walkable(120,150) && !Walkable(630,305));
+    Salvage kit;
+    assert(!kit.Search(false) && kit.Search(true) && !kit.Search(true));
+    kit.Settle(false);
+    assert(!kit.Packed && kit.Stored==0);
+    assert(kit.Search(true));
+    kit.Settle(true);
+    kit.Settle(true);
+    assert(!kit.Packed && kit.Stored==1);
     MouseLook mouse;
     assert(mouse.Delta(4500) == 180.0 && mouse.Delta(-4500) == -180.0);
     for (int fps : {30,60,120})

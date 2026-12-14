@@ -35,6 +35,7 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
         if (Run.State != Phase::Won || Run.Bank != SmokeCycle+1 ||
             bSawMiss != Run.Setup.Slips() || Run.Triggered != Run.Setup.Scared)
             return Fail(TEXT("delivery"));
+        if (SmokeCycle>=1 && Supplies.Stored!=1) return Fail(TEXT("salvage settlement"));
         ++SmokeCycle;
         bSawMiss = false;
         RestartRound();
@@ -60,6 +61,31 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
             FScreenshotRequest::RequestScreenshot(TEXT("Return"),true,true,false);
             ++CaptureStage;
         }
+    }
+    if (SmokeCycle == 1 && RouteNode < 3)
+    {
+        const FVector Waypoints[]={{0,595,165},{486,595,165},{486,0,165}};
+        const FVector To=Waypoints[RouteNode]-Eye;
+        Look=To.Rotation();
+        Look.Pitch=-7;
+        Ahead=1;
+        Press=false;
+        if (Capture && RouteNode==0 && Eye.Y>209 && CaptureStage==3)
+        {
+            FScreenshotRequest::RequestScreenshot(TEXT("Service"),true,true,false);
+            ++CaptureStage;
+        }
+        if (To.Size()<22)
+        {
+            if (RouteNode==0)
+            {
+                if (!NearKit) return Fail(TEXT("kit out of reach"));
+                Press=true;
+                if (Capture) FScreenshotRequest::RequestScreenshot(TEXT("Cache"),true,true,false);
+            }
+            ++RouteNode;
+        }
+        return;
     }
     if (Run.State == Phase::Miss)
     {

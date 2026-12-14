@@ -1,4 +1,5 @@
 #include "LiftMode.h"
+#include "ProceduralMeshComponent.h"
 #include "PilotLayout.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -30,6 +31,8 @@ struct FWorkshop
     UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     UStaticMesh* Pipe = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    UMaterialInterface* Weather = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Patina.M_Patina"));
+    bool Fixed = true;
     TMap<FColor,UMaterialInstanceDynamic*> Materials;
     AStaticMeshActor* Parent = nullptr;
     explicit FWorkshop(UWorld* InWorld) : World(InWorld) { check(Cube && Ball && Pipe && Base); }
@@ -44,7 +47,9 @@ struct FWorkshop
         auto*& Surface = Materials.FindOrAdd(C.ToFColorSRGB());
         if (!Surface)
         {
-            Surface = UMaterialInstanceDynamic::Create(Base,World);
+            Surface = UMaterialInstanceDynamic::Create(Fixed && Weather ? Weather : Base,World);
+            if (Fixed && Weather && (C==Steel || C==Rust || C==Edge || C==Teal))
+                Surface->SetScalarParameterValue(TEXT("Metal"),C==Steel ? .57f : .36f);
             Surface->SetVectorParameterValue(TEXT("Color"),C);
         }
         Mesh->SetMaterial(0,Surface);
@@ -97,13 +102,28 @@ struct FWorkshop
             }
         for (double Side : {-1.,1.})
         {
-            Part({-50,Side*155,150},{800,10,300},Paint);
-            Part({650,Side*305,150},{600,10,300},Paint);
+            auto Wall = [&](double A,double B)
+            {
+                const double Mid=(A+B)*.5, Len=B-A;
+                Part({Mid,Side*155,150},{Len,10,300},Paint);
+                Part({Mid,Side*149,54},{Len,2,108},Teal);
+                Part({Mid,Side*148,116},{Len,1,4},Safety);
+                Part({Mid,Side*146,12},{Len,7,24},Ink);
+                Part({Mid,Side*136,87},{6,6,Len},Edge,{90,0,0},Pipe);
+            };
+            if (Side<0)
+            {
+                Wall(-450,350);
+                Part({650,-305,150},{600,10,300},Paint);
+            }
+            else
+            {
+                Wall(-450,-126);
+                Wall(106,350);
+                Part({365,305,150},{30,10,300},Paint);
+                Part({770,305,150},{360,10,300},Paint);
+            }
             Part({350,Side*225,150},{10,150,300},Teal);
-            Part({-50,Side*149,54},{800,2,108},Teal);
-            Part({-50,Side*148,116},{800,1,4},Safety);
-            Part({-50,Side*146,12},{800,7,24},Ink);
-            Part({-50,Side*136,87},{6,6,800},Edge,{90,0,0},Pipe);
             Part({-50,Side*82,.12},{790,4,.2},Safety);
             Part({-50,Side*91,.12},{790,1,.2},Paper);
             Part({250,Side*105,266},{14,14,1370},Rust,{90,0,0},Pipe);
@@ -117,7 +137,7 @@ struct FWorkshop
                 Part({X,Side*105,266},{17,17,8},Ink,{90,0,0},Pipe);
                 if (Side > 0) Part({X,0,284},{18,300,10},Steel);
             }
-            Mark({-5,Side*147,172},TEXT("B  /  07"),34,Ink,-90*Side);
+            Mark({Side>0 ? 220. : -5.,Side*147,172},TEXT("B  /  07"),34,Ink,-90*Side);
             for (int J=0; J<5; ++J)
                 Part({-245.+J*135,Side*117,.2},{44,10,.25},Paper,{0,Side*30,0});
         }
@@ -132,6 +152,97 @@ struct FWorkshop
         Light({-118,26,224},{.37f,.65f,1},840,390,true);
         Light({169,-22,226},{.55f,.8f,1},1100,390,true);
         Light({315,0,216},{1,.70f,.34f},260,176);
+    }
+
+    AStaticMeshActor* Service()
+    {
+        // Two connected rooms, with a dogleg around the power partition.
+        Part({255,525,-6},{850,450,10},Ink);
+        Part({90,225,-6},{520,150,10},Ink);
+        Part({255,525,305},{850,450,10},Ink);
+        Part({90,225,305},{520,150,10},Ink);
+        FRandomStream R(372);
+        for (int I=0;I<8;I++)
+            for (int J=0;J<6;J++)
+            {
+                if (J<2 && I>=5) continue;
+                Part({-115.+I*105,200.+J*100,-.5},{104,99,1},Steel*R.FRandRange(.6f,.95f));
+            }
+        Part({-175,450,150},{10,600,300},Paint);
+        Part({255,745,150},{850,10,300},Paint);
+        Part({675,522,150},{10,435,300},Teal);
+        Part({250,324,150},{12,338,300},Paint);
+        Part({250,490,125},{24,18,250},Rust);
+        Part({-10,150,260},{230,18,80},Ink);
+        Mark({-10,139,246},TEXT("03   /   SERVICE"),22,Safety,-90);
+        Part({485,300,268},{210,16,64},Ink);
+        Mark({485,310,250},TEXT("07   /   ARCHIVE"),20,White,90);
+        Mark({-10,162,249},TEXT("01   /   LIFT"),20,White,90);
+        Mark({238,358,182},TEXT("POWER LOSS"),19,Rust);
+        for (double X : {-110.,-78.,-52.,540.,574.})
+        {
+            Part({X,716,146},{18,18,293},Rust,FRotator::ZeroRotator,Pipe);
+            for (double Z : {35.,188.,244.})
+                Part({X,716,Z},{23,23,7},Steel,FRotator::ZeroRotator,Pipe);
+        }
+        for (int I=0;I<7;++I)
+        {
+            const double X=337.+I*43;
+            Part({X,711,104},{41,52,208},I==4 ? Ink : Teal);
+            for (int J=0;J<5;++J) Part({X,684,180.-5*J},{25,2,2},Rubber);
+            Part({X-12,682,105},{4,6,16},Edge);
+            Part({X,683,140},{15,2,6},Paper);
+        }
+        Part({44,707,64},{158,68,128},Steel);
+        Part({44,671,77},{153,5,92},Teal);
+        Part({44,669,75},{90,4,9},White);
+        Part({44,668,75},{9,4,71},White);
+        Part({44,719,178},{187,16,62},Ink);
+        Mark({44,709,178},TEXT("03  /  MEDICAL"),20,White,-90);
+        for (double X : {0.,62.,122.})
+            Part({X,701,136},{28,37,14},Paper,{0,X*.3,0});
+        for (int I=0;I<6;++I)
+        {
+            const double Z = 270.-I*13;
+            Part({134.+14*I,467,Z},{3,4,68},Rubber,{-28,0,0},Pipe);
+        }
+        Light({45,594,219},{.28f,.76f,.92f},1630,392,true);
+        Light({443,578,164},{1,.35f,.09f},810,353,true);
+        Light({-67,172,195},{1,.28f,.09f},410,281);
+        Part({106,150,202},{10,9,23},Orange);
+        Part({-120,150,202},{10,9,23},Orange);
+        // A split concrete surface with exposed reinforcement and scattered scree.
+        for (int I=0;I<37;++I)
+        {
+            const double X=149.+I*4;
+            const double H=FMath::Sqrt(1.-FMath::Square((I-18.)/18.5))*49.;
+            const double Top=179+H+R.FRandRange(-9,10);
+            const double Bottom=176-H+R.FRandRange(-12,7);
+            Part({X,-149,(Top+Bottom)*.5},{4.08,2,Top-Bottom},Steel*R.FRandRange(.26f,.43f));
+            for (double Z : {Bottom,Top})
+                Part({X,-148,Z},{R.FRandRange(3,7),R.FRandRange(1,3),R.FRandRange(4,10)},
+                    Paint*R.FRandRange(.4f,.74f),{R.FRandRange(-56,56),0,0});
+        }
+        for (int I=0;I<4;++I)
+            Part({171.+32*I,-146,179},{1.55,1.55,I==0 || I==3 ? 77. : 96.},Rust,{I*2.-4,0,0},Pipe);
+        for (double Z : {156.,187.,213.})
+            Part({222,-145,Z},{1.3,1.3,114},Rust,{90,0,0},Pipe);
+        for (int I=0;I<120;++I)
+        {
+            double X=R.FRandRange(-85,580), Y=I<70 ? R.FRandRange(-132,-44) : R.FRandRange(368,646);
+            double W=R.FRandRange(2,14);
+            Part({X,Y,W*.12},{W,W*.65,W*.42},I%3 ? Paint : Ink,{16,R.FRandRange(-90,90),12});
+        }
+        for (int I=0;I<26;++I)
+            Part({R.FRandRange(40,563),R.FRandRange(-90,112),.38+I*.014},{28,19,.07},
+                Paper*R.FRandRange(.35f,.78f),{0,R.FRandRange(-80,80),0});
+        Parent=Part({52,679,148},{62,36,33},Orange);
+        Part({52,679,164},{64,38,5},Paper);
+        Part({52,660,149},{25,2,6},White);
+        Part({52,660,149},{6,2,24},White);
+        auto* Result=Parent;
+        Parent=nullptr;
+        return Result;
     }
 
     void Lift()
@@ -266,23 +377,47 @@ struct FWorkshop
         return Result;
     }
 
+    AStaticMeshActor* Prop()
+    {
+        // Original fictional silhouette. Cosmetic only.
+        Parent=Part({0,0,0},{1,1,1},Ink);
+        const Color Slate(.086f,.105f,.119f), Bronze(.37f,.223f,.113f);
+        Part({0,0,-.6},{5,3.7,13},Rubber,{12,0,0});
+        Part({-1,0,-7},{5.8,4.1,1.4},Slate);
+        Part({5,0,4},{17,3.9,4},Ink);
+        Part({6,0,6.8},{21,4.2,3.4},Slate);
+        Part({6,0,8.49},{20,3.46,.48},Steel);
+        Part({-4.6,0,6.77},{.34,3.38,2.65},Rubber);
+        Part({-4.8,0,6.77},{.22,2.1,1.84},Slate);
+        for (double Side : {-1.,1.})
+        {
+            Part({-2.9,Side*1.4,9.1},{2.1,.85,1.2},Ink);
+            Part({-4,Side*1.4,9.19},{.14,.38,.38},Mint);
+            Part({6,Side*2.13,5.33},{19,.14,.25},Rubber);
+            Part({7,Side*2.13,7.13},{6,.15,1.45},Ink);
+            Part({6,Side*2.23,7.1},{3.4,.12,.52},Bronze);
+            for (int I=0;I<6;++I)
+                Part({-3.+.83*I,Side*2.15,6.95},{.36,.24,2.5},Rubber,{15,0,0});
+        }
+        Part({15,0,9.1},{1.5,.72,.96},Rubber);
+        Part({14.2,0,9.1},{.14,.32,.55},Orange);
+        Part({6,0,.24},{7,1,.72},Ink);
+        Part({9,0,1.6},{.82,1,3.6},Ink,{15,0,0});
+        auto* Result=Parent;
+        Parent=nullptr;
+        return Result;
+    }
     AStaticMeshActor* Hand()
     {
-        const Color Leather(.115f,.085f,.059f);
-        const FRotator Flat=FRotator::ZeroRotator;
-        Parent=Part(Grip,{15,12,7},Leather,Flat,Ball);
-        for (int I=0; I<4; ++I)
-        {
-            double Y=I*2.6-3.9;
-            double D=I==3 ? -1.3 : 0.;
-            Part(Grip+FVector(7+D,Y,0),{8,2.6,3.3},Leather,{-22,0,0},Ball);
-            Part(Grip+FVector(10+D,Y,-3.),{6,2.5,3},Ink,{-68,0,0},Ball);
-            Part(Grip+FVector(3,Y,2.5),{4,2.5,2.5},Ink,Flat,Ball);
-        }
-        Part(Grip+FVector(2,-5,-2),{10,4,4},Leather,{-24,22,0},Ball);
-        Part(Grip+FVector(-2,0,3),{7,8,1.5},Ink,Flat,Ball);
-        Part(Grip+FVector(-7,0,0),{11,11,5},Ink,{90,0,0},Pipe);
-        Part(Grip+FVector(-7,0,5.4),{3,5,1},Safety);
+        Parent=Part(Grip,{1,1,1},{.053f,.046f,.033f});
+        for (int I=0;I<4;++I)
+            Part(Grip+FVector(3,2.36*I-3.54,2.24),{3.7,2.23,1.78},Ink,{-8,0,0},Ball);
+        Part(Grip+FVector(-1,0,2.7),{5.1,7.4,.7},Ink);
+        for (int I=0; I<5;++I)
+            Part(Grip+FVector(-3+I,0,3.1),{.5,6,.24},Steel);
+        Part(Grip+FVector(-6,0,0),{10.8,10.8,4.6},Rubber,{90,0,0},Pipe);
+        Part(Grip+FVector(-6,0,5.3),{3,5,.64},Steel);
+        Part(Grip+FVector(-6,0,5.7),{1,3,.18},Safety);
         auto* Result=Parent;
         Parent=nullptr;
         return Result;
@@ -308,8 +443,21 @@ void ALiftPlayer::CreateRoom()
     Set.Lift();
     Set.Files();
     Set.Desk();
+    Kit=Set.Service();
+    Emergency=Set.Light({166,354,182},{1,.12f,.026f},640,372,true);
+    Set.Fixed=false;
+    Set.Materials.Reset();
     CaseActor=Set.Case();
+    Sidearm=Set.Prop();
     Glove=Set.Hand();
+    Skin=NewObject<UProceduralMeshComponent>(Glove);
+    Skin->SetupAttachment(Glove->GetRootComponent());
+    // The 1 cm attachment pivot uses a 100 cm cube. Skin vertices already use cm.
+    Skin->SetAbsolute(false,false,true);
+    Skin->SetWorldScale3D(FVector::OneVector);
+    Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Skin->SetMaterial(0,Glove->GetStaticMeshComponent()->GetMaterial(0));
+    Skin->RegisterComponent();
     Sleeve=Set.Part(Grip,{50,14,14},Ink,FRotator::ZeroRotator,Set.Ball);
     Lamp=Set.Light({679,-34,205},{1,.81f,.58f},760,302,true);
 }
@@ -318,8 +466,10 @@ void ALiftPlayer::Present(double Now)
 {
     const bool Holding = Run.State == LastLift::Phase::Carry || Run.State == LastLift::Phase::Won;
     const bool Visible = Run.Busy() || Holding;
-    Glove->GetStaticMeshComponent()->SetVisibility(Visible,true);
-    Sleeve->SetActorHiddenInGame(!Visible);
+    Kit->GetStaticMeshComponent()->SetVisibility(!Supplies.Packed,true);
+    CastChecked<UPointLightComponent>(Emergency->GetLightComponent())->SetIntensity(
+        440.f+180.f*FMath::Sin(Now*3.)+(FMath::Fmod(Now,5.3)<.18 ? -224.f : 0.f));
+    Sidearm->GetStaticMeshComponent()->SetVisibility(!Visible,true);
     const FRotator Facing(0,Look.Yaw,0);
     FVector Target = Grip;
     if (Holding)
@@ -332,8 +482,24 @@ void ALiftPlayer::Present(double Now)
         Target = Center + Turn.RotateVector(Grip-BoxHome);
     }
     else CaseActor->SetActorLocationAndRotation(BoxHome,FRotator::ZeroRotator);
-    if (Visible)
+    if (!Visible)
     {
+        const double Walk=Velocity.Size()/275.;
+        const double Bob=Walk*FMath::Sin(Gait*PI);
+        const FVector Palm=Eye+Look.RotateVector(FVector(37,17.3+Drift.X+.76*Bob,
+            -14.4+Drift.Y+.26*FMath::Sin(Now*2.8)+.46*Walk*FMath::Sin(Gait*2*PI)));
+        const auto Aim=Look.Quaternion()*FRotator(-5.,-16.+Bob,-5.).Quaternion();
+        Sidearm->SetActorLocationAndRotation(Palm+Aim.RotateVector(FVector(4,-3.7,0)),Aim);
+        Glove->SetActorLocationAndRotation(Palm,Aim*FRotator(0,0,90).Quaternion());
+        const FVector Wrist=Palm-Aim.GetForwardVector()*6.;
+        const FVector Elbow=Eye+Look.RotateVector(FVector(6,24,-26));
+        Sleeve->SetActorLocationAndRotation((Elbow+Wrist)*.5,(Wrist-Elbow).Rotation());
+        Sleeve->SetActorScale3D(FVector((FVector::Dist(Elbow,Wrist)+8)/100.,.133,.137));
+        PoseGlove(1.);
+    }
+    else
+    {
+        PoseGlove(Holding ? 1. : LastLift::Conditions::Ease((Now-Run.Pressed)/Run.Setup.Duration()));
         const FVector Home=Eye+Look.RotateVector(FVector(32,23,-29));
         const auto Pose=Run.Setup.Sample(Now-Run.Pressed);
         const FVector Hand=FMath::Lerp(Home,Target+Facing.RotateVector(FVector(-4,0,4)),Pose.Reach)

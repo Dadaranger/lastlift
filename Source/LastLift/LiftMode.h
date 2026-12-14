@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "Round.h"
+#include "Annex.h"
 #include "MouseLook.h"
 #include "LiftMode.generated.h"
 
@@ -29,6 +30,9 @@ public:
     double ShowSensitivityUntil = 0;
     float IntroProgress = 0;
     bool DebugPanel = false;
+    LastLift::Salvage Supplies;
+    bool NearKit = false;
+    bool InAnnex() const { return Eye.Y > (Eye.X < 350 ? 150 : 300); }
     bool InReach = false;
 
 private:
@@ -39,10 +43,27 @@ private:
     bool bSmoke = false;
     int SmokeCycle = 0;
     bool bSawMiss = false;
+    int RouteNode = 0;
     int CaptureStage = 0;
     void DriveSmoke(float& Ahead, bool& Press);
 #endif
     FVector Eye;
+    FVector Velocity = FVector::ZeroVector;
+    FVector2D Drift = FVector2D::ZeroVector;
+    double Gait = 0, LastStep = 0;
+    void Soundscape();
+    bool LastGrasp = false;
+    double LastCurl = -1;
+    void PoseGlove(double Curl);
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Skin;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Sidearm;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Kit;
+    UPROPERTY() TObjectPtr<class APointLight> Emergency;
+    UPROPERTY() TObjectPtr<class USoundWaveProcedural> Ambience;
+    UPROPERTY() TObjectPtr<class UAudioComponent> Vent;
+    int64 AudioIndex = 0;
+    FRandomStream Noise{830};
+    float Wind = 0;
     FRotator Look;
     double CueTime = -10;
     UPROPERTY() TObjectPtr<class ACameraActor> View;

@@ -40,7 +40,7 @@ void ALiftHUD::DrawHUD()
         Label(TEXT("B    /    07       +       LOGISTICS   DIVISION"),104,Mid-125,1.16f,Orange);
         Label(TEXT("LAST LIFT"),99,Mid-93,5.2f,White);
         Label(TEXT("末班货梯     /     07 号档案室"),104,Mid+17,1.65f,White);
-        Label(TEXT("取回档案箱，沿标线返回 01 号货梯。"),104,Mid+101,1.25f,Muted);
+        Label(TEXT("直行取回档案箱，沿标线返回货梯。右侧检修区有额外补给。"),104,Mid+101,1.25f,Muted);
         Label(TEXT("W A S D   移动       E   拿取       R   重开"),104,Mid+144,1.13f,White);
         Panel(72,Height-64,Width-144,3,{.08f,.12f,.12f});
         Panel(72,Height-64,(Width-144)*P,3,Orange);
@@ -53,7 +53,7 @@ void ALiftHUD::DrawHUD()
         Label(TEXT("L A S T   L I F T     /     0 7"),Width/2,Mid-111,1.03f,Accent,true);
         Panel(Width/2-24,Mid-79,48,3,Accent);
         Label(Returning ? TEXT("档案已入库") : TEXT("错过末班货梯"),Width/2,Mid-54,2.65f,White,true);
-        Label(FString::Printf(TEXT("本次累计入库   %02d"),Run.Bank),Width/2,Mid+14,1.32f,Muted,true);
+        Label(FString::Printf(TEXT("累计入库    档案 %02d     补给 %02d"),Run.Bank,Player->Supplies.Stored),Width/2,Mid+14,1.32f,Muted,true);
         Label(TEXT("[ R ]   再来一局          [ ESC ]   退出"),Width/2,Mid+88,1.15f,White,true);
         return;
     }
@@ -62,6 +62,11 @@ void ALiftHUD::DrawHUD()
     Panel(32,30,4,71,Accent);
     Label(Returning ? TEXT("02    /    EXTRACTION") : TEXT("01    /    DISPATCH"),51,40,.985f,Accent);
     Label(Returning ? TEXT("返回 01 号货梯") : TEXT("取回橙色档案箱"),50,63,1.38f,White);
+    if (Player->InAnnex() || Player->Supplies.Packed)
+    {
+        Panel(32,105,234,32,Base);
+        Label(Player->Supplies.Packed ? TEXT("补给已装包   /   撤离后入库") : TEXT("检修区   /   搜索补给"),48,110,1.1f,Green);
+    }
     Panel(Width-188,30,156,71,Base);
     Label(FString::Printf(TEXT("%02d:%02d"),Left/60,Left%60),Width-171,39,1.97f,Timer);
     Label(TEXT("LIFT"),Width-91,43,.95f,Muted);
@@ -69,12 +74,12 @@ void ALiftHUD::DrawHUD()
     Panel(Width-172,86,124,3,{.12f,.14f,.13f});
     Panel(Width-172,86,124*Run.Remaining(Now)/LastLift::Round::Limit,3,Left<=10 ? Timer : Accent);
     const float X=Width*.5f,Y=Height*.5f;
-    if (Run.State == Phase::Ready && Player->InReach)
+    if ((Run.State == Phase::Ready && Player->InReach) || (Player->NearKit && !Player->Supplies.Packed))
     {
         Panel(X-89,Y+64,178,43,Base);
         Panel(X-82,Y+71,29,29,Orange);
         DrawText(TEXT("E"),FLinearColor::Black,(X-73)*S,(Y+74)*S,nullptr,1.3f*S);
-        Label(TEXT("拿起档案箱"),X-41,Y+74,1.23f,White);
+        Label(Player->NearKit ? TEXT("搜取补给") : TEXT("拿起档案箱"),X-41,Y+74,1.23f,White);
     }
     if (!Run.Busy())
     {
@@ -83,12 +88,12 @@ void ALiftHUD::DrawHUD()
     }
     if (Player->DebugPanel || Now < Player->ShowSensitivityUntil)
     {
-        Panel(32,117,405,Player->DebugPanel ? 67 : 36,Base);
-        Label(FString::Printf(TEXT("X  %d%%   [ ]          Y  %d%%   Shift+[ ]"),Player->MouseX.Percent,Player->MouseY.Percent),46,125,1.04f,White);
+        Panel(32,143,405,Player->DebugPanel ? 67 : 36,Base);
+        Label(FString::Printf(TEXT("X  %d%%   [ ]          Y  %d%%   Shift+[ ]"),Player->MouseX.Percent,Player->MouseY.Percent),46,151,1.04f,White);
     }
     if (Player->DebugPanel)
         Label(FString::Printf(TEXT("F2  %s      F3  %s      F4  %s      F1  隐藏"),
             Run.Setup.Rookie ? TEXT("新手") : TEXT("熟手"),
             Run.Setup.Scared ? TEXT("受惊") : TEXT("平静"),
-            Run.Setup.VariantB ? TEXT("B") : TEXT("A")),46,154,1.04f,Orange);
+            Run.Setup.VariantB ? TEXT("B") : TEXT("A")),46,180,1.04f,Orange);
 }

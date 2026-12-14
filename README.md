@@ -4,6 +4,14 @@ UE 5.9 单机原型。60 秒内拿起橙色档案箱，带回绿色货梯。首�
 
 [试玩说明](docs/PLAY.md) · [主持人记录表](docs/06-P0.md) · [设计文档](docs/01-GDD.md) · [协作规范](docs/05-Team.md)
 
+## 检修区试玩版
+
+沿主廊可直达档案室。右侧通道穿过 03 检修区和配电间，搜取补给后可从第二个门回到档案室。主目标不变。手枪是原创静态展示道具。手套使用程序网格和关节链，脚步与通风声实时合成。
+
+- `Annex.h` 管理通行范围与补给状态，`PilotSmoke.cpp` 的第二次撤离覆盖支线。
+- `Glove.cpp` 生成手套并按关节变形，`Soundscape.cpp` 管理环境声与脚步回声。
+- `Content/Foundry/M_Patina.uasset` 已随源码提交。修改材质生成逻辑后可用 UE 的 PythonScriptPlugin 运行 `Tools/Weather.py` 重新生成，会覆盖该材质的节点图。普通构建无需运行。
+
 ## 从干净检出到 Windows 测试包
 
 使用 Windows x64、Git、PowerShell 和 Epic 版 UE 5.9。安装 Visual Studio 2026 Build Tools，选 C++ 桌面开发、MSVC x64/x86 14.50、Windows 11 SDK 10.0.26100、.NET Framework 4.8 SDK 和目标包。无需打开 Visual Studio IDE。建议在本地可写目录检出。
@@ -45,7 +53,7 @@ tool_timeout_sec = 120
 
 开场准备界面结束后开始 60 秒倒计时。按 `[` 或 `]` 调低或调高水平灵敏度，按住 Shift 配合相同按键调整垂直灵敏度。两轴独立保存。
 
-默认熟手平静。F1 显示或隐藏设置，面板显示时 F2 切换熟练度，F3 切换受惊，F4 切换 A/B。更改条件会重开。新手受惊时 A 慢取，B 落空再抓。隐藏面板后按 R 计时。当前版本使用中文任务提示、几何手套和合成提示音。
+默认熟手平静。F1 显示或隐藏设置，面板显示时 F2 切换熟练度，F3 切换受惊，F4 切换 A/B。更改条件会重开。新手受惊时 A 慢取，B 落空再抓。隐藏面板后按 R 计时。当前版本使用中文任务提示、可弯曲的程序化手套和合成音效。
 
 日志中按 round 和 attempt 配对 press 与 acquired 的游戏时间。Mode 三位分别为新手、受惊和 B 版的开关。盲测使用同一包，并按试玩单交替顺序。
 
@@ -54,7 +62,7 @@ tool_timeout_sec = 120
 | 文件 | 职责 |
 |---|---|
 | Source/LastLift/Round.h | 无引擎依赖的回合、条件和动作采样。改动后先跑 Test |
-| PilotLayout.h、PilotRoom.cpp | 场景尺寸、占位物、手套与箱子表现 |
+| PilotLayout.h、PilotRoom.cpp | 场景尺寸、环境布局和持物表现 |
 | LiftMode.cpp | 输入、移动、提示音、回合驱动与事件日志 |
 | LiftHUD.cpp | 画面提示和隐藏的主持人设置 |
 | PilotSmoke.cpp、Tools/CheckSmoke.ps1 | 开发包测试和计时验收，Shipping 编译排除自动驾驶 |

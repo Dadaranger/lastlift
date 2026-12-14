@@ -68,6 +68,11 @@ void ALiftPlayer::Record(const TCHAR* Event)
 void ALiftPlayer::RestartRound()
 {
     if (IsValid(Cue)) Cue->Stop();
+    Supplies.Reset();
+    NearKit = false;
+    Velocity = FVector::ZeroVector;
+    Drift = FVector2D::ZeroVector;
+    Gait = LastStep = 0;
     CueTime = -10;
     Eye = {0,0,165};
     Look = FRotator(-6,0,0);
@@ -172,10 +177,18 @@ void ALiftPlayer::PlayerTick(float Seconds)
     InReach = FVector::Dist(Eye,Grip) <= 145;
     const Phase Before = Run.State;
     const bool HadCue = Run.Triggered;
+    NearKit = InAnnex() && FVector::Dist(Eye,FVector(52,670,105)) < 155;
+    if (Press && !Run.Busy() && Supplies.Search(NearKit))
+    {
+        PlayCue(Phase::Carry);
+        Record(TEXT("supplies"));
+        Press = false;
+    }
     Run.Step(Now,InReach,Press,Eye.X <= LiftEdge);
     if (!HadCue && Run.Triggered) PlayCue(Phase::Ready);
     if (Before != Run.State)
     {
+        if (Run.Ended()) Supplies.Settle(Run.State == Phase::Won);
         if (Run.State == Phase::Carry || Run.Ended()) PlayCue(Run.State);
         const TCHAR* Events[] = {TEXT("cancel"),TEXT("press"),TEXT("miss"),
             TEXT("acquired"),TEXT("won"),TEXT("timeout")};
@@ -183,6 +196,7 @@ void ALiftPlayer::PlayerTick(float Seconds)
     }
 
     Present(Now);
+    Soundscape();
 }
 
 void ALiftPlayer::MoveCamera(float Seconds, float Ahead, float Strafe, float DX, float DY)
@@ -192,12 +206,16 @@ void ALiftPlayer::MoveCamera(float Seconds, float Ahead, float Strafe, float DX,
     const FVector Forward = FRotator(0,Look.Yaw,0).Vector();
     const FVector Right(-Forward.Y,Forward.X,0);
     const FVector Move = Forward*Ahead + Right*Strafe;
-    // Keep the viewer inside the corridor, room and in front of the desk.
-    const FVector Previous = Eye;
-    Eye += Move.GetSafeNormal() * (FMath::Min(Seconds,.05f)*275.);
-    Eye.X = FMath::Clamp(Eye.X,-410.,687.);
-    if (Eye.X < 380 && FMath::Abs(Previous.Y)>122) Eye.X = 380;
-    const double HalfWidth = Eye.X < 380 ? 122. : 270.;
-    Eye.Y = FMath::Clamp(Eye.Y,-HalfWidth,HalfWidth);
-    View->SetActorLocationAndRotation(Eye,Look);
+    const double Dt = FMath::Min(Seconds,.05f);
+    Velocity = FMath::VInterpTo(Velocity,Move.GetSafeNormal()*275.,Dt,Move.IsZero() ? 18 : 12);
+    const FVector Old = Eye;
+    const FVector Offset = Velocity*Dt;
+    if (LastLift::Walkable(Eye.X+Offset.X,Eye.Y)) Eye.X += Offset.X;
+    if (LastLift::Walkable(Eye.X,Eye.Y+Offset.Y)) Eye.Y += Offset.Y;
+    Gait += FVector::Dist(Eye,Old)/84.;
+    const double Speed = Velocity.Size()/275.;
+    Drift = FMath::Vector2DInterpTo(Drift,FVector2D(
+        FMath::Clamp(-MouseX.Delta(DX)/Dt,-240.,240.)*.008,
+        FMath::Clamp(-MouseY.Delta(DY)/Dt,-240.,240.)*.006),Dt,10);
+    View->SetActorLocationAndRotation(Eye+FVector(0,0,.63*Speed*FMath::Sin(Gait*2*PI)),Look);
 }
