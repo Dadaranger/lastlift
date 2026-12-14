@@ -1,0 +1,54 @@
+#include "../Source/LastLift/Round.h"
+#include <cassert>
+using namespace LastLift;
+
+int main()
+{
+    Round r;
+    r.Step(0,false,false,true);
+    assert(r.Bank == 0);
+    r.Step(1,true,true,false);
+    r.Step(1.5,true,true,false);
+    assert(r.Attempt == 1);
+    r.Step(1.71,true,false,false);
+    r.Step(2,false,false,true);
+    r.Step(3,false,false,true);
+    assert(r.Bank == 1 && r.State == Phase::Won);
+
+    r.Setup = {true,true,true};
+    r.Reset(4);
+    r.Step(5,true,true,false);
+    r.Step(5.6,true,false,false);
+    assert(r.State == Phase::Miss && r.Triggered);
+    r.Step(6,false,false,false);
+    r.Step(8,true,false,false);
+    assert(r.State == Phase::Ready);
+    r.Step(9,true,true,false);
+    r.Step(9.6,true,false,false);
+    r.Reset(10);
+    r.Step(12,false,false,false);
+    assert(!r.Triggered && r.State == Phase::Ready && r.Setup.Slips());
+    r.Step(13,true,true,false);
+    r.Step(15,true,false,false);
+    r.Step(70,false,false,true);
+    assert(r.State == Phase::Lost && r.Bank == 1);
+
+    for (int i=0; i<8; ++i)
+    {
+        r.Setup = {bool(i&1),bool(i&2),bool(i&4)};
+        const double expected[] = {0.70,0.95,0.95,1.60};
+        for (int n=0; n<3; ++n)
+        {
+            r.Reset(0);
+            r.Step(0,true,true,false);
+            r.Step(0.60,true,false,false);
+            assert((r.State == Phase::Miss) == (i==7));
+            r.Step(expected[i%4]-0.001,true,false,false);
+            assert(r.Busy());
+            r.Step(expected[i%4],true,false,false);
+            assert(r.State == Phase::Carry);
+            r.Step(60,false,false,false);
+            assert(r.State == Phase::Lost && r.Bank == 1);
+        }
+    }
+}

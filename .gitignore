@@ -1,0 +1,16 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.idea/
+*.sln
+*.suo
+*.VC.db
+*.zip
+*.exe
+*.obj
+.env
+.env.*
+.zig-cache/
+Builds/

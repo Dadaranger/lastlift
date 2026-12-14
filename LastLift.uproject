@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Modules": [
+    {
+      "Name": "LastLift",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
