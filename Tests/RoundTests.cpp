@@ -1,5 +1,6 @@
 #include "../Source/LastLift/Round.h"
 #include <cassert>
+#include <initializer_list>
 using namespace LastLift;
 
 int main()
@@ -14,6 +15,7 @@ int main()
     r.Step(2,false,false,true);
     r.Step(3,false,false,true);
     assert(r.Bank == 1 && r.State == Phase::Won);
+    assert(r.Remaining(90) == 58);
 
     r.Setup = {true,true,true};
     r.Reset(4);
@@ -37,6 +39,21 @@ int main()
     {
         r.Setup = {bool(i&1),bool(i&2),bool(i&4)};
         const double expected[] = {0.70,0.95,0.95,1.60};
+        const Motion Mid = r.Setup.Sample(.7);
+        assert(Mid.Offset == (i==7 ? 1.0 : 0.0));
+        assert(r.Setup.Sample(0).Reach == 0);
+        assert(r.Setup.Sample(expected[i%4]).Reach == 1);
+        assert(r.Setup.Sample(expected[i%4]).Offset == 0);
+        for (int fps : {30,60,120})
+        {
+            r.Reset(0);
+            r.Step(0,true,true,false);
+            int frames = 0;
+            while (r.Busy()) r.Step(++frames/double(fps),true,false,false);
+            assert(r.State == Phase::Carry);
+            assert((frames-1)/double(fps) < expected[i%4]);
+            assert(frames/double(fps) >= expected[i%4]);
+        }
         for (int n=0; n<3; ++n)
         {
             r.Reset(0);

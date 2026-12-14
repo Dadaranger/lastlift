@@ -1,6 +1,22 @@
 {
   "FileVersion": 3,
   "EngineAssociation": "5.9",
+  "Plugins": [
+    {
+      "Name": "AndroidFileServer",
+      "Enabled": false
+    },
+    {
+      "Name": "ModelContextProtocol",
+      "Enabled": true,
+      "TargetAllowList": ["Editor"]
+    },
+    {
+      "Name": "AllToolsets",
+      "Enabled": true,
+      "TargetAllowList": ["Editor"]
+    }
+  ],
   "Modules": [
     {
       "Name": "LastLift",

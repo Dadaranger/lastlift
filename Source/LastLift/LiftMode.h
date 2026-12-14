@@ -28,6 +28,15 @@ public:
     bool InReach = false;
 
 private:
+    void CreateRoom();
+    void Present(double Now);
+    void MoveCamera(float Seconds, float Ahead, float Strafe, float DX, float DY);
+#if !UE_BUILD_SHIPPING
+    bool bSmoke = false;
+    int SmokeCycle = 0;
+    bool bSawMiss = false;
+    void DriveSmoke(float& Ahead, bool& Press);
+#endif
     FVector Eye;
     FRotator Look;
     double CueTime = -10;

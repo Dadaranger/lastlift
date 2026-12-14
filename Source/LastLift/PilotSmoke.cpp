@@ -1,0 +1,59 @@
+#include "LiftMode.h"
+
+#if !UE_BUILD_SHIPPING
+#include "Engine/World.h"
+#include "Engine/StaticMeshActor.h"
+#include "PilotLayout.h"
+#include "Misc/CoreMisc.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UnrealClient.h"
+
+// Feed movement and grab intent through the same controller as normal play.
+// No simulated keyboard events, renderer or human perception checks here.
+void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
+{
+    using LastLift::Phase;
+    constexpr int Deliveries = 15;
+    const auto Fail = [this](const TCHAR* Reason)
+    {
+        UE_LOG(LogTemp, Error, TEXT("LastLift smoke FAIL cycle=%d %s"),SmokeCycle,Reason);
+        FPlatformMisc::RequestExit(false);
+    };
+    if (Run.Ended())
+    {
+        if (SmokeCycle == Deliveries)
+        {
+            if (Run.State != Phase::Lost || Run.Bank != Deliveries) return Fail(TEXT("timeout"));
+            RestartRound();
+            if (Run.Bank != Deliveries || Run.State != Phase::Ready || Run.Triggered)
+                return Fail(TEXT("reset"));
+            UE_LOG(LogTemp, Display, TEXT("LastLift smoke PASS"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (Run.State != Phase::Won || Run.Bank != SmokeCycle+1 ||
+            bSawMiss != Run.Setup.Slips() || Run.Triggered != Run.Setup.Scared)
+            return Fail(TEXT("delivery"));
+        ++SmokeCycle;
+        bSawMiss = false;
+        RestartRound();
+    }
+    // Three trials of each condition. Alternate A/B for the final six.
+    const int Group = SmokeCycle < 9 ? SmokeCycle/3 : 3+(SmokeCycle-9)%2;
+    Run.Setup = {Group == 1 || Group >= 3, Group >= 2, Group == 4};
+    if (Run.State == Phase::Miss)
+    {
+        if (!CaseActor->GetActorLocation().Equals(LastLift::Layout::BoxHome,.01))
+            return Fail(TEXT("box moved before contact"));
+        if (!bSawMiss && SmokeCycle == 10 && FParse::Param(FCommandLine::Get(),TEXT("LastLiftCapture")))
+            FScreenshotRequest::RequestScreenshot(TEXT("PilotMiss"),true,true,false);
+        bSawMiss = true;
+    }
+    if (Run.State == Phase::Carry && SmokeCycle == Deliveries)
+        Run.Start = GetWorld()->GetTimeSeconds()-LastLift::Round::Limit;
+    Look = FRotator(-22,0,0);
+    Press = Eye.X >= 675 && Run.State == Phase::Ready;
+    Ahead = Run.State == Phase::Carry ? -1.f : Eye.X < 675 ? 1.f : 0.f;
+}
+#endif

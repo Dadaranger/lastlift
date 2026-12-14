@@ -1,33 +1,60 @@
-# LastLift · v0.1 原型源码
+# LastLift · v0.1
 
-UE5 第一人称单机动作实验。60 秒内从值班室拿走橙色档案箱，回到走廊另一端的绿色货梯。硬截止只用于本次实验。
+UE 5.9 单机原型。60 秒内拿起橙色档案箱，带回绿色货梯。首轮比较等时长的慢取与抓空再抓。硬截止只用于 P0。
 
-**验证状态**　独立 C++ 回合测试已在 Windows 上运行通过。尚未经过 UnrealBuildTool 编译、编辑器试玩、打包、异机验证或盲测。这里提供源码，尚无游戏安装包。
+[试玩说明](docs/PLAY.md) · [主持人记录表](docs/06-P0.md) · [设计文档](docs/01-GDD.md) · [协作规范](docs/05-Team.md)
 
-## 本机启动
+## 从干净检出到 Windows 测试包
 
-1. 安装手册约定的 UE 5.9 和匹配的 Visual Studio C++ 游戏开发工具链与 Windows SDK。若使用其他引擎版本，先在副本上切换关联版本并验证。
-2. 右键 LastLift.uproject 生成 Visual Studio 项目文件。选择 Development Editor / Win64，编译 LastLiftEditor，然后打开项目。
-3. 在默认 Entry 地图运行 Play，选择单人模式。场景由 C++ 在运行时创建，未运行时地图为空。点击游戏窗口捕获鼠标。
-4. WASD 移动，鼠标观察。走近桌子，略向下看提手，按一次 E。拿到后转身穿过绿色标线。R 重开，Esc 退出。
+使用 Windows x64、Git、PowerShell 和 Epic 版 UE 5.9。安装 Visual Studio 2026 Build Tools，选 C++ 桌面开发、MSVC x64/x86 14.50、Windows 11 SDK 10.0.26100、.NET Framework 4.8 SDK 和目标包。无需打开 Visual Studio IDE。建议在本地可写目录检出。
+
+~~~powershell
+git clone https://github.com/liangkai210/lastlift.git
+cd lastlift
+.\Tools\Dev.ps1 Test
+.\Tools\Dev.ps1 Build
+.\Tools\Dev.ps1 Editor
+~~~
+
+编辑器载入后使用 Play 单人模式。场景在运行时生成，空白 Entry 地图是预期结果。完整构建和打包前先关闭项目编辑器，避免 Live Coding 锁定模块。
+
+~~~powershell
+.\Tools\Dev.ps1 Package
+~~~
+
+Package 依次运行独立测试、编辑器构建、游戏编译、资源烘焙、Win64 Development 打包和成品包无界面测试。若检测不到引擎，追加参数 `-Engine 'E:\UE_5.9'`。可用 `-PackageDir` 指定全新目录，已有目录不会覆盖。失败时检查首个错误和 Saved/Logs，修复后重新运行。回退时使用上一个通过验证的 Windows 目录。
+
+- 默认输出为 Builds/v0.1-日期-时间。将其中的 Win64.zip 交给朋友，完整解压后运行顶层 LastLift.exe。压缩包排除个人日志、截图和调试符号，旁边的 .sha256 文件用于校验。
+- Evidence 下保留本机运行日志和计时 CSV。要复测现有包，执行 `.\Tools\Dev.ps1 Smoke -PackageDir <构建目录>`。应指定 Windows 的上一级目录。
+- 自动测试给控制器传入移动和交互意图，运行五组条件各三次，再加速最后一局的截止判定。检查 15 次成功、超时、重开、抓空时物品位置和 A/B 时差。无界面测试不验证真实键鼠、音画或异机启动。
+
+## Codex 和编辑器
+
+工程已配置仅在 Editor 目标启用 Unreal MCP 和 All Toolsets。编辑器就绪后在工程目录执行 `.\Tools\Dev.ps1 Mcp` 检查项目路径、服务和工具清单。MCP 仅用于可信本机开发。不要转发端口。
+
+在受信任的项目中将以下条目合并到本地 .codex/config.toml，已有条目只需核对。重新打开 Codex 项目会话后使用。该文件默认不提交。
+
+~~~toml
+[mcp_servers.unreal-mcp]
+url = "http://127.0.0.1:8000/mcp"
+startup_timeout_sec = 10
+tool_timeout_sec = 120
+~~~
 
 ## 主持人
 
-默认熟手平静。F1 显示或隐藏设置，面板显示时 F2 切换熟练度，F3 切换受惊，F4 切换 A/B。更改条件会重开。新手受惊时 A 慢取，B 落空再抓。隐藏面板后按 R 开始正式计时。界面暂用英文，手套和场景使用几何占位。
+默认熟手平静。F1 显示或隐藏设置，面板显示时 F2 切换熟练度，F3 切换受惊，F4 切换 A/B。更改条件会重开。新手受惊时 A 慢取，B 落空再抓。隐藏面板后按 R 计时。表现暂用英文界面、几何手套和合成提示音。
 
-从 Saved/Logs/LastLift.log 筛选 LastLift v0.1。按 round 和 attempt 配对 press 与 acquired 的游戏时间。配置时长不代表实测帧时长。按照[试玩单](docs/06-P0.md)记录。
+日志中按 round 和 attempt 配对 press 与 acquired 的游戏时间。Mode 三位分别为新手、受惊和 B 版的开关。盲测使用同一包，并按试玩单交替顺序。
 
-## 独立回归测试
+## 扩展位置
 
-在带 C++17 编译器的开发终端运行，保留断言。示例使用 Visual Studio Developer PowerShell。
+| 文件 | 职责 |
+|---|---|
+| Source/LastLift/Round.h | 无引擎依赖的回合、条件和动作采样。改动后先跑 Test |
+| PilotLayout.h、PilotRoom.cpp | 场景尺寸、占位物、手套与箱子表现 |
+| LiftMode.cpp | 输入、移动、提示音、回合驱动与事件日志 |
+| LiftHUD.cpp | 画面提示和隐藏的主持人设置 |
+| PilotSmoke.cpp、Tools/CheckSmoke.ps1 | 开发包测试和计时验收，Shipping 编译排除自动驾驶 |
 
-~~~powershell
-cl /std:c++17 /EHsc Tests\RoundTests.cpp /Fe:RoundTests.exe
-.\RoundTests.exe
-~~~
-
-退出码 0 表示断言通过。测试覆盖纯状态转换，不加载 UE。首轮优先检查默认地图、相机输入、手套与提手位置、受惊声光、打包后材质、重开和实际时差。
-
-[设计与团队文档入口](docs/01-GDD.md) · [技术提案](docs/02-Technical.md) · [开发路线](docs/04-Roadmap.md)
-
-实现选择：使用 C++ 和引擎基础形状，避免依赖未生成的蓝图与二进制场景。仅实现单机 P0，未实现联机、保险、仓库持久化或正式地图。
+本版没有联机、跨局存档或正式资产。异机启动与五人盲测需要真人验证。
