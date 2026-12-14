@@ -1,6 +1,8 @@
 #include "../Source/LastLift/Round.h"
 #include "../Source/LastLift/MouseLook.h"
 #include "../Source/LastLift/Annex.h"
+#include "../Source/LastLift/ViewMotion.h"
+#include "../Source/LastLift/ReportSound.h"
 #include <cassert>
 #include <initializer_list>
 using namespace LastLift;
@@ -19,6 +21,26 @@ int main()
     kit.Settle(true);
     kit.Settle(true);
     assert(!kit.Packed && kit.Stored==1);
+    for (int hz : {30,60,144,240})
+    {
+        ViewMotion m;
+        for (int i=0;i<hz;++i) m.Tick(1./hz,true,true,false);
+        assert(m.Alpha()==1. && m.Sensitivity()<1.);
+        assert(m.Tick(0,true,true,true) && m.Flash()==1.);
+        assert(!m.Tick(.025,true,true,true) && m.Pulse()>.5);
+        assert(m.Tick(.12,true,false,true) && m.Shots==2);
+        assert(!m.Tick(.3,false,true,true) && m.Alpha()==0 && m.Flash()==0 && m.Pulse()==0);
+        for (int i=0;i<hz;++i) m.Tick(1./hz,true,false,false);
+        assert(m.Zoom==0 && m.Shots==2);
+    }
+    static int16_t audio[ReportSound::Count];
+    for (bool room : {true,false})
+    {
+        ReportSound::Render(audio,51,room);
+        int peak=0;
+        for (auto s : audio) { if (std::abs(s)>peak) peak=std::abs(s); }
+        assert(peak>10000 && peak<=22100 && std::abs(audio[ReportSound::Count-1])<10);
+    }
     MouseLook mouse;
     assert(mouse.Delta(4500) == 180.0 && mouse.Delta(-4500) == -180.0);
     for (int fps : {30,60,120})

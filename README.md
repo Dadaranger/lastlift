@@ -8,11 +8,18 @@ UE 5.9 单机原型。60 秒内拿起橙色档案箱，带回绿色货梯。首�
 
 ## 检修区试玩版
 
-沿主廊可直达档案室。右侧通道穿过 03 检修区和配电间，搜取补给后可从第二个门回到档案室。主目标不变。手枪是原创静态展示道具。手套使用程序网格和关节链，脚步与通风声实时合成。
+沿主廊可直达档案室。右侧通道穿过 03 检修区和配电间，搜取补给后可从第二个门回到档案室。主目标不变。左键单次射击，右键按住瞄准。移动和视角速度随瞄准进度变化。当前仅提供场景命中反馈，无战斗 AI 或伤害系统。手套使用程序网格和关节链，脚步与通风声实时合成。
 
 - `Annex.h` 管理通行范围与补给状态，`PilotSmoke.cpp` 的第二次撤离覆盖支线。
 - `Glove.cpp` 生成手套并按关节变形，`Soundscape.cpp` 管理环境声与脚步回声。
 - `Content/Foundry/M_Patina.uasset` 已随源码提交。修改材质生成逻辑后可用 UE 的 PythonScriptPlugin 运行 `Tools/Weather.py` 重新生成，会覆盖该材质的节点图。普通构建无需运行。
+
+## 第一人称表现
+
+- `ViewMotion.h` 计算视角过渡与动作曲线。`Feedback.cpp` 控制接触点、短时光照和声音。取箱或搬运时暂停射击。
+- `ReportSound.h` 在开局预生成六个 48 kHz 合成音效，主廊和检修区分别使用不同的反射声。
+- `BodyDriver.cpp` 用本机 UE 模板 Manny 和 ABP_Unarmed 显示下半身。第一人称手套与视角独立控制。构建机需要安装 UE 5.9 的模板与功能包。Tools/Dev.ps1 Build、Editor、Package 会调用 Body.ps1 补齐本机副本。直接双击 uproject 前请先执行 `./Tools/Body.ps1 -Engine E:\UE_5.9`。Content/Characters/Mannequins 为生成目录，不在此目录保存自制内容。
+- 自动试玩第一局检查瞄准、两次射击与命中、搬运锁定。启用 LastLiftCapture 后会额外生成 Focus、Pulse 和 Body 截图。
 
 ## 从干净检出到 Windows 测试包
 

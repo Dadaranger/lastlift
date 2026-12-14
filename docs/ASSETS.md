@@ -31,6 +31,12 @@ E821FB48A8A1F31FBEE196EF8C7A6A67957FD71F77422391D59B7AE436660341  concrete_wall_
 8D984B2CDAB3DB360158E1CC05A733D270932B77D8D9F73D12A328E415714A0D  concrete_wall_007_nor_dx_2k.jpg
 ~~~
 
+## 第一人称资源
+
+- 身体使用本机 UE 5.9 模板中的 Manny、ABP_Unarmed 与移动动画。由 `Tools/Body.ps1` 从已安装的引擎复制到本地，原始模板文件不推送到仓库。运行时使用烘焙资源。
+- M_Enamel、M_Weave 和 M_Indicator 为项目原创材质，由 `Tools/ViewFinish.py` 生成。M_Weave 同时用于骨骼网格与程序化网格。重新生成时使用上文的 UE 命令并替换脚本路径。
+- 射击音效由 `Source/LastLift/ReportSound.h` 合成，未导入外部音频。
+
 ## 团队协作
 
 新增第三方资产时一并记录来源、作者、授权和用途。付费或限制再分发的资源要另外确认仓库访问范围和许可，不能靠 Git LFS 控制访问权限。

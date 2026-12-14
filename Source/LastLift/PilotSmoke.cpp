@@ -35,6 +35,8 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
         if (Run.State != Phase::Won || Run.Bank != SmokeCycle+1 ||
             bSawMiss != Run.Setup.Slips() || Run.Triggered != Run.Setup.Scared)
             return Fail(TEXT("delivery"));
+        if (!Body || (SmokeCycle==0 && (Motion.Shots!=2 || Contacts!=2 || Motion.Zoom!=0)))
+            return Fail(TEXT("body, aim, fire, impact or carry lock"));
         if (SmokeCycle>=1 && Supplies.Stored!=1) return Fail(TEXT("salvage settlement"));
         ++SmokeCycle;
         bSawMiss = false;
@@ -104,6 +106,15 @@ void ALiftPlayer::DriveSmoke(float& Ahead, bool& Press)
         Ahead = 1;
         Press = false;
         return;
+    }
+    if (SmokeCycle==2 && Eye.X>180 && Eye.X<290 && Run.State==Phase::Ready)
+    {
+        Look.Pitch=-81;
+        if (Capture && CaptureStage==4)
+        {
+            ++CaptureStage;
+            FScreenshotRequest::RequestScreenshot(TEXT("Body"),true,true,false);
+        }
     }
     Press = Eye.X >= 675 && Run.State == Phase::Ready;
     Ahead = Run.State == Phase::Carry ? -1.f : Eye.X < 675 ? 1.f : 0.f;

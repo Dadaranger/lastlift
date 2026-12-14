@@ -35,7 +35,11 @@ struct FWorkshop
     UMaterialInterface* CastWall = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Concrete/M_Cast.M_Cast"));
     UMaterialInterface* Slab = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/Concrete/M_Slab.M_Slab"));
     TMap<FColor,UMaterialInstanceDynamic*> WallFinishes, FloorFinishes;
+    UMaterialInterface* Enamel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Enamel.M_Enamel"));
+    UMaterialInterface* Weave=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Weave.M_Weave"));
+    UMaterialInterface* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Foundry/M_Indicator.M_Indicator"));
     bool Fixed = true;
+    bool Foreground = false;
     TMap<FColor,UMaterialInstanceDynamic*> Materials;
     AStaticMeshActor* Parent = nullptr;
     explicit FWorkshop(UWorld* InWorld) : World(InWorld) { check(Cube && Ball && Pipe && Base); }
@@ -45,7 +49,11 @@ struct FWorkshop
         auto* Actor = World->SpawnActor<AStaticMeshActor>();
         auto* Mesh = Actor->GetStaticMeshComponent();
         Mesh->SetMobility(EComponentMobility::Movable);
-        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetCollisionEnabled(Fixed ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+        Mesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+        if (Fixed) Mesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+        if (!Fixed) Mesh->SetCastShadow(false);
+        if (Foreground) Mesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
         Mesh->SetStaticMesh(Shape ? Shape : Cube);
         auto*& Surface = Materials.FindOrAdd(C.ToFColorSRGB());
         if (!Surface)
@@ -60,6 +68,13 @@ struct FWorkshop
         Actor->SetActorScale3D(S/100.);
         if (Parent) Actor->AttachToActor(Parent,FAttachmentTransformRules::KeepWorldTransform);
         return Actor;
+    }
+    void Luminous(AStaticMeshActor* A,Color Tint)
+    {
+        auto* M=UMaterialInstanceDynamic::Create(Glow,World);
+        M->SetVectorParameterValue(TEXT("Color"),Tint);
+        A->GetStaticMeshComponent()->SetMaterial(0,M);
+        A->GetStaticMeshComponent()->SetCastShadow(false);
     }
     void Mark(FVector P,const TCHAR* Text,float Height,Color C,double Yaw=180)
     {
@@ -199,7 +214,7 @@ struct FWorkshop
         for (double X : {-210.,25.,252.,568.,820.})
         {
             Part({X,0,292},{86,30,12},Rubber);
-            for (double Y : {-7.,7.}) Part({X,Y,285},{77,5,3},White);
+            for (double Y : {-7.,7.}) Luminous(Part({X,Y,285},{77,5,3},White),{2.3f,3.1f,3.6f});
         }
         Part({346,0,256},{28,287,47},Ink);
         Part({330,0,235},{2,286,4},Safety);
@@ -434,20 +449,33 @@ struct FWorkshop
 
     AStaticMeshActor* Prop()
     {
-        // Original fictional silhouette. Cosmetic only.
+        // Original LL-07 view model with inset trim and contrasting wear.
         Parent=Part({0,0,0},{1,1,1},Ink);
         const Color Slate(.086f,.105f,.119f), Bronze(.37f,.223f,.113f);
         Part({0,0,-.6},{5,3.7,13},Rubber,{12,0,0});
         Part({-1,0,-7},{5.8,4.1,1.4},Slate);
         Part({5,0,4},{17,3.9,4},Ink);
         Part({6,0,6.8},{21,4.2,3.4},Slate);
-        Part({6,0,8.49},{20,3.46,.48},Steel);
+        Part({6,0,8.49},{20,3.46,.48},Ink);
+        Part({6,0,8.75},{15,2.16,.12},Rubber);
+        for (int J=0;J<12;++J)
+            Part({-.6+J*.94,0,8.83},{.14,1.8,.08},Slate);
+        for (double D : {-1.,1.})
+        {
+            Part({6,1.92*D,8.43},{20.8,.36,.38},Steel,{0,0,45});
+            Part({-4.69,1.74*D,6.84},{.34,.43,2.83},Steel);
+            Part({-4.85,1.29*D,6.11},{.16,.37,.37},Bronze,{90,0,0},Pipe);
+            Part({2.65,2.19*D,4.81},{1.1,.33,.66},Bronze);
+        }
+        Part({-4.93,0,7.42},{.09,1.48,.17},Bronze);
+        Part({-4.93,0,6.79},{.09,1.23,.65},Ink);
+        Part({-4.99,0,6.79},{.07,.44,.44},Rubber,{90,0,0},Pipe);
         Part({-4.6,0,6.77},{.34,3.38,2.65},Rubber);
         Part({-4.8,0,6.77},{.22,2.1,1.84},Slate);
         for (double Side : {-1.,1.})
         {
             Part({-2.9,Side*1.4,9.1},{2.1,.85,1.2},Ink);
-            Part({-4,Side*1.4,9.19},{.14,.38,.38},Mint);
+            Luminous(Part({-4,Side*1.4,9.19},{.14,.38,.38},Mint),{.18f,2.4f,1.65f});
             Part({6,Side*2.13,5.33},{19,.14,.25},Rubber);
             Part({7,Side*2.13,7.13},{6,.15,1.45},Ink);
             Part({6,Side*2.23,7.1},{3.4,.12,.52},Bronze);
@@ -455,7 +483,7 @@ struct FWorkshop
                 Part({-3.+.83*I,Side*2.15,6.95},{.36,.24,2.5},Rubber,{15,0,0});
         }
         Part({15,0,9.1},{1.5,.72,.96},Rubber);
-        Part({14.2,0,9.1},{.14,.32,.55},Orange);
+        Luminous(Part({14.2,0,9.1},{.14,.32,.55},Orange),{5.f,.84f,.11f});
         Part({6,0,.24},{7,1,.72},Ink);
         Part({9,0,1.6},{.82,1,3.6},Ink,{15,0,0});
         auto* Result=Parent;
@@ -471,6 +499,14 @@ struct FWorkshop
         for (int I=0; I<5;++I)
             Part(Grip+FVector(-3+I,0,3.1),{.5,6,.24},Steel);
         Part(Grip+FVector(-6,0,0),{10.8,10.8,4.6},Rubber,{90,0,0},Pipe);
+        for (double X : {-8.2,-7.8,-4.3,-3.9})
+            Part(Grip+FVector(X,0,0),{11.05,11.05,.23},Steel,{90,0,0},Pipe);
+        for (int I=0;I<12;++I)
+        {
+            const double A=I*PI/6.;
+            Part(Grip+FVector(-6.,5.43*FMath::Cos(A),5.43*FMath::Sin(A)),
+                {2.6,.36,1.4},Ink,{0,0,-I*30.});
+        }
         Part(Grip+FVector(-6,0,5.3),{3,5,.64},Steel);
         Part(Grip+FVector(-6,0,5.7),{1,3,.18},Safety);
         auto* Result=Parent;
@@ -508,7 +544,25 @@ void ALiftPlayer::CreateRoom()
     Set.Fixed=false;
     Set.Materials.Reset();
     CaseActor=Set.Case();
+    CaseActor->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    CaseActor->GetStaticMeshComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    Set.Materials.Reset();
+    Set.Base=Set.Enamel;
+    Set.Foreground=true;
     Sidearm=Set.Prop();
+    Spark=Set.Part(Grip,{1,1,1},White,FRotator::ZeroRotator,Set.Ball);
+    Set.Luminous(Spark,{24.f,8.f,.83f});
+    BurstLight=Set.Light(Grip,{1,.46f,.14f},0,225);
+    ContactLight=Set.Light(Grip,{1,.65f,.23f},0,97);
+    Set.Foreground=false;
+    for (int I=0;I<24;++I)
+    {
+        auto* Mark=Set.Part(Grip,{4.7,4.7,.22},Rubber,FRotator::ZeroRotator,Set.Pipe);
+        Marks.Add(Mark);
+    }
+    Set.Materials.Reset();
+    Set.Foreground=true;
+    Set.Base=Set.Weave;
     Glove=Set.Hand();
     Skin=NewObject<UProceduralMeshComponent>(Glove);
     Skin->SetupAttachment(Glove->GetRootComponent());
@@ -517,7 +571,10 @@ void ALiftPlayer::CreateRoom()
     Skin->SetWorldScale3D(FVector::OneVector);
     Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Skin->SetMaterial(0,Glove->GetStaticMeshComponent()->GetMaterial(0));
+    Skin->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
     Skin->RegisterComponent();
+    View->GetCameraComponent()->SetEnableFirstPersonScale(true);
+    View->GetCameraComponent()->SetEnableFirstPersonFieldOfView(true);
     Sleeve=Set.Part(Grip,{50,14,14},Ink,FRotator::ZeroRotator,Set.Ball);
     Lamp=Set.Light({679,-34,205},{1,.81f,.58f},760,302,true);
 }
@@ -526,6 +583,9 @@ void ALiftPlayer::Present(double Now)
 {
     const bool Holding = Run.State == LastLift::Phase::Carry || Run.State == LastLift::Phase::Won;
     const bool Visible = Run.Busy() || Holding;
+    auto* Camera=View->GetCameraComponent();
+    Camera->SetFirstPersonScale(Visible ? 1.f : .43f);
+    Camera->SetFirstPersonFieldOfView(Visible ? 90.f : float(91.-16.*Motion.Alpha()));
     Kit->GetStaticMeshComponent()->SetVisibility(!Supplies.Packed,true);
     CastChecked<UPointLightComponent>(Emergency->GetLightComponent())->SetIntensity(
         440.f+180.f*FMath::Sin(Now*3.)+(FMath::Fmod(Now,5.3)<.18 ? -224.f : 0.f));
@@ -544,17 +604,25 @@ void ALiftPlayer::Present(double Now)
     else CaseActor->SetActorLocationAndRotation(BoxHome,FRotator::ZeroRotator);
     if (!Visible)
     {
+        const double Z=Motion.Alpha(), K=Motion.Pulse();
         const double Walk=Velocity.Size()/275.;
         const double Bob=Walk*FMath::Sin(Gait*PI);
-        const FVector Palm=Eye+Look.RotateVector(FVector(37,17.3+Drift.X+.76*Bob,
-            -14.4+Drift.Y+.26*FMath::Sin(Now*2.8)+.46*Walk*FMath::Sin(Gait*2*PI)));
-        const auto Aim=Look.Quaternion()*FRotator(-5.,-16.+Bob,-5.).Quaternion();
-        Sidearm->SetActorLocationAndRotation(Palm+Aim.RotateVector(FVector(4,-3.7,0)),Aim);
+        const FVector Rest(37,17.3+Drift.X+.76*Bob,
+            -14.4+Drift.Y+.26*FMath::Sin(Now*2.8)+.46*Walk*FMath::Sin(Gait*2*PI));
+        const FVector Origin=View->GetActorLocation();
+        const FQuat RestQ=FRotator(-5.,-16.+Bob,-5.).Quaternion();
+        const FQuat Aim=Look.Quaternion()*FQuat::Slerp(RestQ,FQuat::Identity,Z)*
+            FRotator(K*(6.6-2.3*Z),.7*K,-1.6*K).Quaternion();
+        const FVector Local=FMath::Lerp(Rest+RestQ.RotateVector(FVector(4,-3.7,0)),FVector(41,0,-9.19),Z)
+            +FVector(-3.9*K,0,.66*K-.94*FMath::Sin(PI*Z));
+        const FVector PropCenter=Origin+Look.RotateVector(Local);
+        const FVector Palm=PropCenter-Aim.RotateVector(FVector(4,-3.7,0));
+        Sidearm->SetActorLocationAndRotation(PropCenter,Aim);
         Glove->SetActorLocationAndRotation(Palm,Aim*FRotator(0,0,90).Quaternion());
         const FVector Wrist=Palm-Aim.GetForwardVector()*6.;
-        const FVector Elbow=Eye+Look.RotateVector(FVector(6,24,-26));
+        const FVector Elbow=Eye+Look.RotateVector(FVector(6,28,-32));
         Sleeve->SetActorLocationAndRotation((Elbow+Wrist)*.5,(Wrist-Elbow).Rotation());
-        Sleeve->SetActorScale3D(FVector((FVector::Dist(Elbow,Wrist)+8)/100.,.133,.137));
+        Sleeve->SetActorScale3D(FVector((FVector::Dist(Elbow,Wrist)+8)/100.,.124,.128));
         PoseGlove(1.);
     }
     else
@@ -570,6 +638,7 @@ void ALiftPlayer::Present(double Now)
         Sleeve->SetActorLocationAndRotation((Elbow+Wrist)*.5,(Wrist-Elbow).Rotation());
         Sleeve->SetActorScale3D(FVector((FVector::Dist(Elbow,Wrist)+9)/100.,.149,.145));
     }
+    UpdateFeedback();
     CastChecked<UPointLightComponent>(Lamp->GetLightComponent())->SetIntensity(
         Now-CueTime < .65 ? 245.f : 760.f);
 }

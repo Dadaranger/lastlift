@@ -44,8 +44,8 @@ void ALiftPlayer::PoseGlove(double Curl)
         for (int K=0;K<3;++K)
         {
             const double Bend[]={37,78,47};
-            Bone.Pitch-=Thumb ? (K==0 ? 43 : 16) : 6+Curl*Bend[K];
-            Bone.Yaw=Thumb ? (Resting ? 11.+K*13. : -45+K*(28+15*Curl)) : (Finger-1.5)*4*(1-Curl);
+            Bone.Pitch-=Thumb ? (K==0 ? 43 : (Resting ? -8 : 16)) : 6+Curl*Bend[K];
+            Bone.Yaw=Thumb ? (Resting ? 12.+K*8. : -45+K*(28+15*Curl)) : (Finger-1.5)*4*(1-Curl);
             Joint+=Bone.Vector()*(Size*(K==0 ? 3.75 : K==1 ? 2.62 : 1.86));
             Ring(Joint,Bone,R*(1-K*.09),R*(1-K*.1));
         }

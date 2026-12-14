@@ -72,6 +72,7 @@ if (!$Engine) {
 }
 $info = Get-Content "$Engine\Engine\Build\Build.version" -Raw | ConvertFrom-Json
 if ("$($info.MajorVersion).$($info.MinorVersion)" -ne $version) { throw "Expected UE $version" }
+if ($Task -in 'Build','Package','Editor','Mcp') { & "$PSScriptRoot\Body.ps1" -Engine $Engine }
 if ($Task -in 'Build','Package') {
     & "$PSCommandPath" Test
     & "$Engine\Engine\Build\BatchFiles\Build.bat" LastLiftEditor Win64 Development "-Project=$project" -WaitMutex
