@@ -7,3 +7,4 @@ description: 为 LastLift 生成概念图、处理 3D 资产并导入 UE。
 
 命令在项目根目录运行，入口为 `./Tools/Studio.ps1 <任务>`。具体参数见 docs/STUDIO.md。
 
+默认先尝试本地 TripoSR。用 .\Tools\Studio.ps1 localmesh -File <PNG路径> -Import 执行离线重建、Blender 转换和 UE 导入。检查顶点色、面数、比例和碰撞。仅用户指定云端时再选择 Meshy。

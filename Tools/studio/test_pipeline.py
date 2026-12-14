@@ -46,6 +46,34 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit,'Dispatch nearly flat, Pickup missing'):
             p.review(p.WORK)
 
+    def test_missing_world(self):
+        (p.WORK/'game.log').write_text('LastLift v0.3 round=1')
+        frame = Image.new('RGB', (1280,720))
+        frame.paste('white', (30,30,200,80))
+        directory = p.WORK/'User/Saved/Screenshots/Windows'
+        directory.mkdir(parents=True)
+        frame.save(directory/'Dispatch00000.png')
+        with self.assertRaisesRegex(SystemExit,'Dispatch scenery missing'):
+            p.review(p.WORK)
+
+    def test_missing_mission_text(self):
+        (p.WORK/'game.log').write_text('LastLift v0.3 round=1')
+        frame = Image.new('RGB', (1280,720))
+        frame.paste('white', (0,0,1280,400))
+        frame.save(p.WORK/'Briefing.png')
+        with self.assertRaisesRegex(SystemExit,'mission text missing'):
+            p.review(p.WORK)
+
+    def test_rail_frames(self):
+        (p.WORK/'game.log').write_text('LastLift v0.3 round=1')
+        with self.assertRaisesRegex(SystemExit,'Debrief missing, Skyline missing, Salvage missing, Express missing'):
+            p.review(p.WORK)
+
+    def test_contract_frames(self):
+        (p.WORK/'game.log').write_text('LastLift v0.2 round=1')
+        with self.assertRaisesRegex(SystemExit,'Manifest missing, Cipher missing, Boarding missing, Briefing missing, Emergency missing, Debrief missing'):
+            p.review(p.WORK)
+
 
 if __name__ == '__main__':
     unittest.main()

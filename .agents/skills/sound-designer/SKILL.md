@@ -7,3 +7,4 @@ description: 生成、转码和导入 LastLift 的游戏音效。
 
 命令在项目根目录运行，入口为 `./Tools/Studio.ps1 <任务>`。具体参数见 docs/STUDIO.md。
 
+优先用 .\Tools\Studio.ps1 sfx -Prompt <音效描述> -Import 调用本机 MOSS，或用 voice 生成 Qwen3-TTS 配音。若用户已安装可选 Stable Audio，可用 stable。省略 -Import 可只输出 WAV。禁止将本地失败自动转为付费调用。

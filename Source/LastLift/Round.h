@@ -45,6 +45,7 @@ struct Conditions
 struct Round
 {
     static constexpr double Limit = 60.0;
+    double Cutoff = Limit;
     Conditions Setup;
     Phase State = Phase::Ready;
     int Bank = 0;
@@ -57,13 +58,14 @@ struct Round
 
     double Remaining(double Now) const
     {
-        const double Seconds = Start + Limit - (Ended() ? Finished : Now);
+        const double Seconds = Start + Cutoff - (Ended() ? Finished : Now);
         return Seconds > 0 ? Seconds : 0;
     }
 
     void Reset(double Now)
     {
         Start = Now;
+        Cutoff = Limit;
         Pressed = Now;
         State = Phase::Ready;
         Triggered = false;

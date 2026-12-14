@@ -9,9 +9,27 @@ inline bool Walkable(double X,double Y)
     {
         return X>=Left && X<=Right && Y>=Near && Y<=Far;
     };
-    return Inside(-410,390,-122,122) || Inside(380,687,-270,270)
+    if(Inside(380,442,128,270)) return false;
+    if(Inside(113,298,-125,-69) || Inside(237,340,64,125) ||
+       Inside(380,413,-270,-182) || Inside(542,686,136,270) ||
+       Inside(131,217,353,504) || Inside(-140,-50,193,359)) return false;
+    if (Y < -125)
+    {
+        if (Inside(-78,68,-370,-115) || Inside(415,550,-370,-240)) return true;
+        if (Inside(-1050,1450,-1730,-345))
+        {
+            for(int I=0; I<3; ++I)
+            {
+                double X0=-550.+I*750;
+                if(Inside(X0-84,X0+84,-1290,-1150)) return false;
+            }
+            return !Inside(-305,-112,-860,-610) && !Inside(665,855,-860,-610);
+        }
+    }
+    return Inside(-78,68,-140,-110) || Inside(-410,390,-122,122) || Inside(380,687,-270,270)
         || Inside(-94,76,110,200) || Inside(-137,215,190,625)
-        || Inside(180,335,520,665) || Inside(285,641,335,665)
+        || Inside(180,335,520,665) || Inside(285,601,335,665)
+        || Inside(600,641,335,422) || Inside(600,641,590,665)
         || Inside(410,558,245,365);
 }
 

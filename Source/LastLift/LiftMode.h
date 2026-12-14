@@ -5,6 +5,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "Round.h"
+#include "Shift.h"
+#include "Rail.h"
 #include "Annex.h"
 #include "MouseLook.h"
 #include "ViewMotion.h"
@@ -27,6 +29,15 @@ public:
     virtual void BeginPlay() override;
     virtual void PlayerTick(float Seconds) override;
     LastLift::Round Run;
+    LastLift::Shift Shift;
+    LastLift::Rail Rail;
+    bool OnRail=false;
+    int RailSeed=0;
+    bool NearDisk=false, MapOpen=false, Warned=false, HasKit=false;
+    bool SlowWalk=false, Inverted=false;
+    bool TorchOn=false;
+    FVector LocationOnMap() const { return Eye; }
+    double Heading() const { return Look.Yaw; }
     LastLift::ViewMotion Motion;
     LastLift::MouseLook MouseX, MouseY;
     double ShowSensitivityUntil = 0;
@@ -38,7 +49,23 @@ public:
     bool InReach = false;
 
 private:
+    void SaveWallet();
+    void Radio(int Index);
+    UPROPERTY() TArray<TObjectPtr<class USoundWave>> Lines;
+    UPROPERTY() TObjectPtr<class UAudioComponent> Broadcast;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Cipher;
+    UPROPERTY() TObjectPtr<class APointLight> DiskGlow;
+    UPROPERTY() TObjectPtr<class USpotLightComponent> Torch;
+    UPROPERTY() TArray<TObjectPtr<class APointLight>> Mains;
+    UPROPERTY() TArray<TObjectPtr<class APointLight>> Guides;
     void CreateRoom();
+    void AnimateRail(double Time);
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Shuttle;
+    UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> TrainDoors;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Courier;
+    UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> Capsules;
+    UPROPERTY() TObjectPtr<class APointLight> Beacon;
+    UPROPERTY() TObjectPtr<class APointLight> Headlight;
     void CreateBody();
     void UpdateBody();
     void EmitReport();
@@ -61,8 +88,9 @@ private:
     int SmokeCycle = 0;
     bool bCapturedAim = false;
     bool bSawMiss = false;
-    int RouteNode = 0;
+    int RouteNode = 0, RailNode=0;
     int CaptureStage = 0;
+    bool AutoDownload=false, SawBoard=false, SawChart=false;
     void DriveSmoke(float& Ahead, bool& Press);
 #endif
     FVector Eye;
@@ -109,4 +137,6 @@ class ALiftHUD : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+private:
+    UPROPERTY() TObjectPtr<class UFont> DisplayFont;
 };

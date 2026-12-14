@@ -15,9 +15,11 @@ echo 6  Configure ElevenLabs key and check read access
 echo 7  Open latest review
 echo 8  Repair local tools
 echo 9  Exit
-choice /c 123456789 /n /m "Select [1-9] "
+echo A  Local AI studio (offline generation)
+choice /c 123456789A /n /m "Select [1-9/A] "
 set "action=%errorlevel%"
 if "%action%"=="9" exit /b
+if "%action%"=="10" "%shell%" -NoProfile -File Tools\LocalMenu.ps1
 if "%action%"=="1" "%shell%" -NoProfile -File Tools\Studio.ps1 doctor
 if "%action%"=="2" "%shell%" -NoProfile -File Tools\Studio.ps1 Editor
 if "%action%"=="3" "%shell%" -NoProfile -Command "$ErrorActionPreference='Stop'; .\Tools\Studio.ps1 Build; .\Tools\Studio.ps1 capture"

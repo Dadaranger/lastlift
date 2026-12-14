@@ -6,11 +6,11 @@
 
 准备 Windows x64、PowerShell、Git 和 Git LFS。通过 Epic 安装 UE 5.9，勾选「模板与功能包」。安装 Visual Studio 2026 Build Tools，选择「使用 C++ 的桌面开发」，确认包含 MSVC x64/x86 14.50、Windows 11 SDK 10.0.26100、.NET Framework 4.8 SDK 和目标包。
 
-在可写的父目录打开 PowerShell。以下命令检出包含 Studio 的开发分支。已有仓库先用 `git status -sb` 检查当前分支和未提交改动，跳过重复克隆。
+在可写的父目录打开 PowerShell。以下命令检出默认分支 `main`。已有仓库先用 `git status -sb` 检查当前分支和未提交改动，跳过重复克隆。
 
 ~~~powershell
 git lfs install
-git clone -b feature/first-person-body https://github.com/liangkai210/lastlift.git
+git clone https://github.com/liangkai210/lastlift.git
 Set-Location lastlift
 git lfs pull
 git lfs fsck
@@ -45,7 +45,7 @@ Build 会从本机模板补齐角色资源，运行独立测试并编译编辑�
 
 1. 开工前看 `git status -sb` 和相关文件的差异，保留他人未提交的修改。按任务划分分支和提交。修改地图、蓝图或材质前先协调，避免多人同时写入同一个二进制文件。
 2. 将回合规则保留在 `Source/LastLift/Round.h`，避免引入 UE 依赖。输入和引擎事件放在 `LiftMode.cpp`，界面放在 `LiftHUD.cpp`。沿用附近代码的命名和格式，避免无关重排。
-3. 修改场景时一起核对 `PilotLayout.h`、`PilotRoom.cpp`、`Annex.h` 和 `PilotSmoke.cpp` 的路线。更新玩法时同步检查 [P0 记录表](docs/06-P0.md) 和自动测试，保留抓空、重开及超时覆盖。
+3. 修改场景时一起核对 `PilotLayout.h`、`PilotRoom.cpp`、`Platform.inl`、`Rail.h`、`Annex.h` 和 `PilotSmoke.cpp` 的路线。更新玩法时同步检查 [P0 记录表](docs/06-P0.md) 和自动测试，保留抓空、重开及超时覆盖。
 4. 新资产先放在本地 `Content/StudioInbox`。验收后用 UE 内容浏览器移到正式目录，检查引用、碰撞和烘焙。在 [ASSETS](docs/ASSETS.md) 记录来源、许可和重建方法。用 `git check-attr filter -- <文件路径>` 确认大文件是否匹配 LFS 规则。
 5. 不要在 `Content/Characters/Mannequins` 或 `Content/XRMannequins` 存放自制内容。它们由脚本生成。不要提交本机配置、密钥、缓存、截图和构建包。清理 Saved 前备份其中的素材、工具和测试证据。
 
@@ -57,7 +57,7 @@ Build 会从本机模板补齐角色资源，运行独立测试并编译编辑�
 |---|---|---|
 | 纯回合逻辑 | `.\Tools\Dev.ps1 Test` | 独立测试通过，新增规则有对应断言 |
 | UE C++ 或运行时资产 | `.\Tools\Dev.ps1 Build -Engine $UE` 后运行 `.\Tools\Studio.ps1 capture -Engine $UE` | 15 次撤离、1 次超时，三对 A/B 时差各不超过 0.05 秒 |
-| 画面或动线 | 查看最新的 `Saved/Studio/Runs/<时间>/review.jpg` 和对应原图 | 九个视角无缺帧，人工检查遮挡、穿模和提示文字 |
+| 画面或动线 | 查看最新的 `Saved/Studio/Runs/<时间>/review.jpg` 和对应原图 | 十八个视角无缺帧，人工检查遮挡、穿模和提示文字 |
 | Studio 接口 | `.\Saved\Studio\venv\Scripts\python.exe Tools\studio\test_pipeline.py` | 离线模拟通过，单独标明真实服务是否验证 |
 | Windows 交付 | `.\Tools\Dev.ps1 Package -Engine $UE` | 新建的 Builds 子目录含 Evidence、Win64 压缩包和 SHA256 文件 |
 | 仅文档 | `git diff --cached --check` 并检查相对链接 | 路径、命令和分支与仓库一致 |

@@ -1,4 +1,4 @@
-param([string]$Task='doctor',[string]$Engine='E:\UE_5.9',[string]$File,[string]$Prompt,[string]$Job,[string]$Provider)
+param([string]$Task='doctor',[string]$Engine='E:\UE_5.9',[string]$File,[string]$Prompt,[string]$Job,[string]$Provider,[switch]$Import)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $work="$root\Saved\Studio"
@@ -15,6 +15,24 @@ function Start-StudioProcess($app,$arguments,$timeout=360) {
     $p=Start-Process $app -ArgumentList $arguments -WindowStyle Hidden -PassThru
     if (!$p.WaitForExit(1000*$timeout)) {throw "Timeout, inspect PID $($p.Id) before retry"}
     if ($p.ExitCode) {throw "$app exited $($p.ExitCode). Check $work"}
+}
+if ($Task -in 'localmesh','voice','sfx','stable','gpu') {
+    $python="$work\AI\env\Scripts\python.exe"
+    if($Task -eq 'sfx'){$python="$work\AI\fx\Scripts\python.exe"}
+    if (!(Test-Path $python)) {throw 'Run Tools/InstallLocalAI.ps1 first'}
+    $value=if($Task -eq 'localmesh'){(Resolve-Path -LiteralPath $File).Path}else{$Prompt}
+    $result = & $python -X utf8 "$PSScriptRoot\studio\local_ai.py" ($Task.ToLowerInvariant()) $value
+    if ($LASTEXITCODE) {throw "Local inference failed ($LASTEXITCODE)"}
+    $result | Where-Object {$_ -notlike 'RESULT=*'} | ForEach-Object {Write-Host $_}
+    if ($Task -eq 'gpu') {return}
+    $asset=($result | Where-Object {$_ -like 'RESULT=*'} | Select-Object -Last 1).Substring(7)
+    if (!(Test-Path -LiteralPath $asset)) {throw 'No output'}
+    if ($Import) {
+        if ($Task -eq 'localmesh') { $asset=& $PSCommandPath prepare -File $asset -Engine $Engine }
+        & $PSCommandPath import -File $asset -Engine $Engine
+    }
+    Write-Output $asset
+    return
 }
 if ($Task -in 'prop','effect') {
     if ($Task -eq 'prop') {
@@ -64,6 +82,13 @@ if ($Task -eq 'import') {
     return
 }
 if ($Task -eq 'doctor') {
+    $localPython="$work\AI\env\Scripts\python.exe"
+    if(Test-Path $localPython){
+        & $localPython -c "import torch; print('PyTorch',torch.__version__,'CUDA',torch.version.cuda,'GPU available',torch.cuda.is_available())"
+        foreach($model in 'tsr','tts','moss','stable'){
+            "$model weights verified = $(Test-Path "$work\AI\$model\revision.txt")"
+        }
+    }
     foreach ($item in $ue,$blender,$py,$project) { "$item = $(Test-Path $item)" }
     git lfs version
     & $py -c "import PIL, imageio_ffmpeg; print('Pillow',PIL.__version__, 'FFmpeg',imageio_ffmpeg.get_ffmpeg_version())"
