@@ -18,3 +18,5 @@ Build/Windows/FileOpenOrder/
 .codex/
 /Content/Characters/Mannequins/
 /Content/XRMannequins/
+/Content/StudioInbox/
+/Tools/studio/__pycache__/
