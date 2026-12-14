@@ -1,1 +1,2 @@
 Content/Foundry/Concrete/concrete_*.uasset filter=lfs diff=lfs merge=lfs -text
+Content/Foundry/Depot/** filter=lfs diff=lfs merge=lfs -text

@@ -7,6 +7,7 @@
 #include "Round.h"
 #include "Annex.h"
 #include "MouseLook.h"
+#include "ViewMotion.h"
 #include "LiftMode.generated.h"
 
 UCLASS()
@@ -26,6 +27,7 @@ public:
     virtual void BeginPlay() override;
     virtual void PlayerTick(float Seconds) override;
     LastLift::Round Run;
+    LastLift::ViewMotion Motion;
     LastLift::MouseLook MouseX, MouseY;
     double ShowSensitivityUntil = 0;
     float IntroProgress = 0;
@@ -37,11 +39,27 @@ public:
 
 private:
     void CreateRoom();
+    void CreateBody();
+    void UpdateBody();
+    void EmitReport();
+    void ResetFeedback();
+    void UpdateFeedback();
+    TArray<TArray<int16>> Reports;
+    UPROPERTY() TObjectPtr<class ACharacter> Body;
+    UPROPERTY() TObjectPtr<class APointLight> BurstLight;
+    UPROPERTY() TObjectPtr<class APointLight> ContactLight;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Spark;
+    UPROPERTY() TArray<TObjectPtr<class AStaticMeshActor>> Marks;
+    UPROPERTY() TArray<TObjectPtr<class UAudioComponent>> Tails;
+    int Contacts = 0;
+    FVector Contact = FVector::ZeroVector;
+    bool bContact = false;
     void Present(double Now);
     void MoveCamera(float Seconds, float Ahead, float Strafe, float DX, float DY);
 #if !UE_BUILD_SHIPPING
     bool bSmoke = false;
     int SmokeCycle = 0;
+    bool bCapturedAim = false;
     bool bSawMiss = false;
     int RouteNode = 0;
     int CaptureStage = 0;
@@ -52,10 +70,12 @@ private:
     FVector2D Drift = FVector2D::ZeroVector;
     double Gait = 0, LastStep = 0;
     void Soundscape();
-    bool LastGrasp = false;
-    double LastCurl = -1;
+    void CreateHands();
     void PoseGlove(double Curl);
-    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Skin;
+    TArray<FTransform> Relaxed, Closed, IndexClosed;
+    FTransform PalmFrame;
+    UPROPERTY() TObjectPtr<class UPoseableMeshComponent> HandMesh;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Cloth;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Sidearm;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Kit;
     UPROPERTY() TObjectPtr<class APointLight> Emergency;
@@ -68,6 +88,12 @@ private:
     double CueTime = -10;
     UPROPERTY() TObjectPtr<class ACameraActor> View;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> CaseActor;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Lid;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> Handle;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> DoorLeft;
+    UPROPERTY() TObjectPtr<class AStaticMeshActor> DoorRight;
+    UPROPERTY() TObjectPtr<class APointLight> Cabin;
+    void AnimateDepot(double Now,bool Holding);
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Glove;
     UPROPERTY() TObjectPtr<class AStaticMeshActor> Sleeve;
     UPROPERTY() TObjectPtr<class APointLight> Lamp;

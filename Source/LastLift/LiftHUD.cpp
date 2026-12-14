@@ -41,7 +41,7 @@ void ALiftHUD::DrawHUD()
         Label(TEXT("LAST LIFT"),99,Mid-93,5.2f,White);
         Label(TEXT("末班货梯     /     07 号档案室"),104,Mid+17,1.65f,White);
         Label(TEXT("直行取回档案箱，沿标线返回货梯。右侧检修区有额外补给。"),104,Mid+101,1.25f,Muted);
-        Label(TEXT("W A S D   移动       E   拿取       R   重开"),104,Mid+144,1.13f,White);
+        Label(TEXT("WASD  移动     左键  射击     按住右键  瞄准     E  拿取     R  重开"),104,Mid+144,1.13f,White);
         Panel(72,Height-64,Width-144,3,{.08f,.12f,.12f});
         Panel(72,Height-64,(Width-144)*P,3,Orange);
         return;
@@ -81,10 +81,22 @@ void ALiftHUD::DrawHUD()
         DrawText(TEXT("E"),FLinearColor::Black,(X-73)*S,(Y+74)*S,nullptr,1.3f*S);
         Label(Player->NearKit ? TEXT("搜取补给") : TEXT("拿起档案箱"),X-41,Y+74,1.23f,White);
     }
-    if (!Run.Busy())
+    if (Run.State==Phase::Ready)
     {
-        Panel(X-2,Y-2,4,4,Base);
-        Panel(X-1,Y-1,2,2,White);
+        const float Focus=Player->Motion.Alpha();
+        const float Gap=6+12*FMath::Abs(Player->Motion.Pulse());
+        const FLinearColor Reticle(1,1,.92f,.78f*(1-Focus));
+        for (float D : {-1.f,1.f})
+        {
+            Panel(X+D*(Gap+2)-2,Y-.65f,4,1.3f,Reticle);
+            Panel(X-.65f,Y+D*(Gap+2)-2,1.3f,4,Reticle);
+        }
+        if (Focus<.9f) Panel(X-1,Y-1,2,2,White);
+        if (Now-Run.Start<6. && Focus<.1f && !Player->Motion.Shots)
+        {
+            Panel(32,Height-76,239,39,Base);
+            Label(TEXT("左键  射击      按住右键  瞄准"),45,Height-68,1.15f,White);
+        }
     }
     if (Player->DebugPanel || Now < Player->ShowSensitivityUntil)
     {

@@ -14,6 +14,7 @@
 #include "Modules/ModuleManager.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "ShaderPipelineCache.h"
+#include "UnrealClient.h"
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, LastLift, "LastLift");
 
@@ -47,6 +48,8 @@ void ALiftPlayer::BeginPlay()
         MouseY = MouseX;
 
     CreateRoom();
+    CreateBody();
+    ResetFeedback();
 #if !UE_BUILD_SHIPPING
     bSmoke = FParse::Param(FCommandLine::Get(), TEXT("LastLiftSmoke"));
 #endif
@@ -68,6 +71,7 @@ void ALiftPlayer::Record(const TCHAR* Event)
 void ALiftPlayer::RestartRound()
 {
     if (IsValid(Cue)) Cue->Stop();
+    ResetFeedback();
     Supplies.Reset();
     NearKit = false;
     Velocity = FVector::ZeroVector;
@@ -173,7 +177,8 @@ void ALiftPlayer::PlayerTick(float Seconds)
     // Raw mouse displacement already accumulates over the frame.
     const float DX = PlayerInput ? PlayerInput->GetRawKeyValue(EKeys::MouseX) : 0.f;
     const float DY = PlayerInput ? PlayerInput->GetRawKeyValue(EKeys::MouseY) : 0.f;
-    MoveCamera(Seconds,Ahead,Strafe,DX,DY);
+    const float Sensitivity=Motion.Sensitivity();
+    MoveCamera(Seconds,Ahead,Strafe,DX*Sensitivity,DY*Sensitivity);
     InReach = FVector::Dist(Eye,Grip) <= 145;
     const Phase Before = Run.State;
     const bool HadCue = Run.Triggered;
@@ -195,6 +200,26 @@ void ALiftPlayer::PlayerTick(float Seconds)
         Record(Events[static_cast<int>(Run.State)]);
     }
 
+    bool Focus=IsInputKeyDown(EKeys::RightMouseButton);
+    bool Click=Tap(EKeys::LeftMouseButton);
+#if !UE_BUILD_SHIPPING
+    if (bSmoke)
+    {
+        Focus=SmokeCycle==0 && Eye.X>76 && Eye.X<377;
+        Click=SmokeCycle==0 && ((Eye.X>207 && Motion.Shots==0) ||
+              (Eye.X>460 && Motion.Shots==1) || Run.State==Phase::Carry);
+        if (SmokeCycle==0 && FParse::Param(FCommandLine::Get(),TEXT("LastLiftCapture")))
+        {
+            if (Motion.Shots==0 && Click) FScreenshotRequest::RequestScreenshot(TEXT("Pulse"),true,true,false);
+            if (Motion.Shots==0 && Motion.Zoom>=1 && !bCapturedAim)
+            {
+                bCapturedAim=true;
+                FScreenshotRequest::RequestScreenshot(TEXT("Focus"),true,true,false);
+            }
+        }
+    }
+#endif
+    if (Motion.Tick(Seconds,Run.State==Phase::Ready,Focus,Click)) EmitReport();
     Present(Now);
     Soundscape();
 }
@@ -207,7 +232,7 @@ void ALiftPlayer::MoveCamera(float Seconds, float Ahead, float Strafe, float DX,
     const FVector Right(-Forward.Y,Forward.X,0);
     const FVector Move = Forward*Ahead + Right*Strafe;
     const double Dt = FMath::Min(Seconds,.05f);
-    Velocity = FMath::VInterpTo(Velocity,Move.GetSafeNormal()*275.,Dt,Move.IsZero() ? 18 : 12);
+    Velocity = FMath::VInterpTo(Velocity,Move.GetSafeNormal()*(275.-86.*Motion.Alpha()),Dt,Move.IsZero() ? 18 : 12);
     const FVector Old = Eye;
     const FVector Offset = Velocity*Dt;
     if (LastLift::Walkable(Eye.X+Offset.X,Eye.Y)) Eye.X += Offset.X;
@@ -217,5 +242,5 @@ void ALiftPlayer::MoveCamera(float Seconds, float Ahead, float Strafe, float DX,
     Drift = FMath::Vector2DInterpTo(Drift,FVector2D(
         FMath::Clamp(-MouseX.Delta(DX)/Dt,-240.,240.)*.008,
         FMath::Clamp(-MouseY.Delta(DY)/Dt,-240.,240.)*.006),Dt,10);
-    View->SetActorLocationAndRotation(Eye+FVector(0,0,.63*Speed*FMath::Sin(Gait*2*PI)),Look);
+    View->SetActorLocationAndRotation(Eye+FVector(0,0,.63*Speed*(1.-Motion.Alpha())*FMath::Sin(Gait*2*PI)),Look);
 }

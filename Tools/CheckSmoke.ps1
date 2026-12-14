@@ -4,6 +4,13 @@ $lines = Get-Content -LiteralPath $Log
 if (!($lines -match 'LastLift smoke PASS') -or ($lines -match 'LastLift smoke FAIL|Fatal error:|: Error:')) {
     throw "Missing clean completion in $Log"
 }
+if (@($lines -match 'LastLift v0\.1 .* shot\z').Count -ne 2) { throw 'Expected two shots during the first trip' }
+if (!($lines -match 'LastLift animated body ABP_Unarmed_C') -or ($lines -match 'Material with missing usage flag.*SKM_Manny_Simple')) {
+    throw "Missing animated body or incompatible surface in $Log"
+}
+if (!($lines -match 'LastLift XR hand bones=[1-9]\d* span=[1-9]') -or ($lines -match 'Material with missing usage flag.*MannyXR')) {
+    throw "Missing first-person hand or incompatible material in $Log"
+}
 $pattern = 'LastLift v0\.1 round=(\d+) attempt=(\d+) rookie=(\d) scared=(\d) B=(\d) t=([\d.]+) (\w+)'
 $start = @{}
 $report = foreach ($line in $lines) {
