@@ -611,8 +611,9 @@ void ALiftPlayer::CreateRoom()
     for(double Y : {496.,518.}) Set.Part({628,Y,140},{1,1,16},Rubber);
     Set.Parent=nullptr;
     DiskGlow=Set.Light({586,546,182},{.34f,.74f,1},176,183);
-    Set.Mark({508,677,147},TEXT("04  >"),15,White,-90);
-    Set.Mark({178,737,182},TEXT("04  >"),17,Safety,-90);
+    // Read facing +Y, where east (towards the cipher rack) is on the left.
+    Set.Mark({508,677,147},TEXT("<  04"),15,White,-90);
+    Set.Mark({178,737,182},TEXT("<  04"),17,Safety,-90);
     // Recessed path lighting shows which side of the threshold starts boarding.
     for(double X : {-260.,-54.,150.,328.})
     {
