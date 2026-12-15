@@ -246,6 +246,8 @@ struct FWorkshop
         Part({346,0,256},{28,287,47},Ink);
         Part({330,0,235},{2,286,4},Safety);
         Mark({330,0,260},TEXT("07      DISPATCH"),17,White);
+        // Back of the board: the way out for a player turning from the archive desk with the case.
+        Mark({361,0,256},TEXT("01      LIFT"),17,Mint,0);
         Circuit.Add(Light({-118,26,224},{.62f,.77f,1},990,390,true));
         Circuit.Add(Light({169,-22,226},{.62f,.79f,1},1290,390,true));
         Light({315,0,216},{1,.70f,.34f},260,176);
@@ -442,6 +444,13 @@ struct FWorkshop
         Mark({928,0,181},TEXT("07"),64,Paper);
         Mark({928,0,238},TEXT("LOGISTICS    /    ARCHIVE"),11,White);
         Mark({928,0,98},TEXT("SECTOR    B"),16,Paper);
+        // Shift roster on the north wall. The last night shift signed in and never signed out.
+        Part({660,298,165},{112,3,118},Paper);
+        Part({660,296,212},{102,1,2},Ink);
+        Mark({660,296,218},TEXT("NIGHT  SHIFT  /  07"),8,Ink,-90);
+        const TCHAR* Rows[]={TEXT("DATE     IN       OUT"),TEXT("12/11   21:40   06:05"),
+            TEXT("12/12   21:38   06:02"),TEXT("12/13   21:45   06:10"),TEXT("12/14   21:52   ______")};
+        for(int I=0;I<5;++I) Mark({660,296,198.-I*16},Rows[I],7,I==4 ? Rust : Ink,-90);
         Light({866,0,196},{.36f,.73f,1},410,228);
         Light({755,-168,163},{1,.65f,.31f},1160,324,true);
         Light({787,202,129},{.45f,.72f,.92f},760,246);
@@ -611,8 +620,9 @@ void ALiftPlayer::CreateRoom()
     for(double Y : {496.,518.}) Set.Part({628,Y,140},{1,1,16},Rubber);
     Set.Parent=nullptr;
     DiskGlow=Set.Light({586,546,182},{.34f,.74f,1},176,183);
-    Set.Mark({508,677,147},TEXT("04  >"),15,White,-90);
-    Set.Mark({178,737,182},TEXT("04  >"),17,Safety,-90);
+    // Read facing +Y, where east (towards the cipher rack) is on the left.
+    Set.Mark({508,677,147},TEXT("<  04"),15,White,-90);
+    Set.Mark({178,737,182},TEXT("<  04"),17,Safety,-90);
     // Recessed path lighting shows which side of the threshold starts boarding.
     for(double X : {-260.,-54.,150.,328.})
     {
