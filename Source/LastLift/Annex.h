@@ -13,6 +13,8 @@ inline bool Walkable(double X,double Y)
     if(Inside(113,298,-125,-69) || Inside(237,340,64,125) ||
        Inside(380,413,-270,-182) || Inside(542,686,136,270) ||
        Inside(131,217,353,504) || Inside(-140,-50,193,359)) return false;
+    // Compressor against the service room's west wall, and the low box by the power room racks.
+    if(Inside(-137,-3,408,522) || Inside(375,495,605,665)) return false;
     if (Y < -125)
     {
         if (Inside(-78,68,-370,-115) || Inside(415,550,-370,-240)) return true;
