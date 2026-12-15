@@ -14,7 +14,7 @@ inline bool Walkable(double X,double Y)
        Inside(380,413,-270,-182) || Inside(542,686,136,270) ||
        Inside(131,217,353,504) || Inside(-140,-50,193,359)) return false;
     // Compressor against the service room's west wall, and the low box by the power room racks.
-    if(Inside(-137,-3,408,522) || Inside(375,495,605,665)) return false;
+    if(Inside(-137,-69,357,574) || Inside(386,484,606,665)) return false;
     if (Y < -125)
     {
         if (Inside(-78,68,-370,-115) || Inside(415,550,-370,-240)) return true;
@@ -25,7 +25,8 @@ inline bool Walkable(double X,double Y)
                 double X0=-550.+I*750;
                 if(Inside(X0-84,X0+84,-1290,-1150)) return false;
             }
-            return !Inside(-305,-112,-860,-610) && !Inside(665,855,-860,-610);
+            // Shed pillars, and the post holding the 09 EXPRESS board on the platform.
+            return !Inside(-305,-112,-860,-610) && !Inside(665,855,-860,-610) && !Inside(-1050,-988,-1675,-1564);
         }
     }
     return Inside(-78,68,-140,-110) || Inside(-410,390,-122,122) || Inside(380,687,-270,270)
