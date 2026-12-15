@@ -40,8 +40,9 @@
         W.Part({X,-735,108},{143,186,14},Safety);
         W.Mark({X,-690,226},TEXT("09"),48,Paper,90);
         // Back face points players returning from the cache bays to the nearest door.
+        // Readers face +Y here, so west (-X) is on their right.
         W.Part({X,-781,232},{150,3,34},Ink);
-        W.Mark({X,-784,232},X<0 ? TEXT("01  LIFT   >") : TEXT("<   07  ARCHIVE"),17,Safety,-90);
+        W.Mark({X,-784,232},X<0 ? TEXT("<   01  LIFT") : TEXT("07  ARCHIVE   >"),17,Safety,-90);
         W.Asset(TEXT("cement_bag"),{X,-805,115},92,.58);
         for(double D:{-1.,1.}) W.Part({X+D*42,-687,215},{8,9,220},Rust);
     }
@@ -56,9 +57,9 @@
         W.Part({X,-1220,93},{118,58,2},Steel);
         W.Part({X,-1190,67},{28,1,24},Ink);
         W.Mark({X,-1189,67},X<0 ? TEXT("A") : X>500 ? TEXT("C") : TEXT("B"),17,Paper,90);
-        // The platform lies west of every bay, which is on the right when facing the crate.
+        // The platform lies west of every bay; facing the crate (-Y), west is on the left.
         W.Part({X,-1190,24},{64,1,18},Ink);
-        W.Mark({X,-1189,24},TEXT("09   >"),13,Safety,90);
+        W.Mark({X,-1189,24},TEXT("<   09"),13,Safety,90);
         W.Light({X,-1045,202},{1,.81f,.58f},1250,450,true);
         W.Light({X,-1510,340},{.96f,.75f,.5f},4850,780,true);
         W.Fixed=false;
